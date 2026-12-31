@@ -1,0 +1,464 @@
+import {
+  CarId,
+  CarSpec,
+  ComputedCarStats,
+  ExhaustStyle,
+  LiveryStyle,
+  MechanicalUpgrades,
+  PaintFinish,
+  RivalPreset,
+  SpoilerStyle,
+  StanceLevel,
+  VisualCustomization,
+  WheelStyle,
+  WindowTint,
+} from './types';
+
+// Strictly escalating hierarchy matching the 5 user photos:
+// 1. Fusca 1967 -> 2. Fiat Uno Mille Way -> 3. VW Gol GTI 1989 -> 4. Opala SS 4100 -> 5. Chrysler 300 1970
+export const CAR_SPECS: Record<CarId, CarSpec> = {
+  fusca: {
+    id: 'fusca',
+    name: 'VW Fusca 1967',
+    shortName: 'Fusca 1967',
+    year: 1967,
+    subtitle: 'Clássico bege refrigerado a ar',
+    engineLabel: 'Boxer 4 · 1.5L',
+    engineType: 'boxer4',
+    price: 0,
+    plate: 'FUS6A67',
+    baseHp: 82,
+    baseWeight: 800,
+    baseGrip: 0.76,
+    baseShiftTime: 0.25,
+    redlineRpm: 5400,
+    maxRpm: 6100,
+    idleRpm: 920,
+    optimalShiftMin: 0.84,
+    optimalShiftMax: 0.96,
+    gearRatios: [3.45, 2.08, 1.38, 0.96],
+    finalDrive: 4.12,
+    dragCoeff: 0.43,
+    wheelRadius: 0.31,
+    defaultColor: '#c7be9b',
+    defaultStripeColor: '#e2e8f0',
+    defaultWheel: 'steel',
+    defaultLivery: 'none',
+    defaultSpoiler: 'none',
+    defaultExhaust: 'single',
+    defaultStance: 0,
+    defaultTint: 'clear',
+    length: 4.02,
+    width: 1.62,
+  },
+  uno: {
+    id: 'uno',
+    name: 'Fiat Uno Mille Way',
+    shortName: 'Uno Way',
+    year: 2009,
+    subtitle: 'Quadradinho azul valente',
+    engineLabel: 'Fire 4 · 1.0L',
+    engineType: 'fire4',
+    price: 3200,
+    plate: 'UN0W409',
+    baseHp: 118,
+    baseWeight: 840,
+    baseGrip: 0.8,
+    baseShiftTime: 0.22,
+    redlineRpm: 6200,
+    maxRpm: 6900,
+    idleRpm: 900,
+    optimalShiftMin: 0.84,
+    optimalShiftMax: 0.96,
+    gearRatios: [3.55, 2.12, 1.41, 1.02, 0.82],
+    finalDrive: 4.05,
+    dragCoeff: 0.39,
+    wheelRadius: 0.29,
+    defaultColor: '#1e2c63',
+    defaultStripeColor: '#cbd5e1',
+    defaultWheel: 'spoke',
+    defaultLivery: 'side',
+    defaultSpoiler: 'none',
+    defaultExhaust: 'single',
+    defaultStance: 0,
+    defaultTint: 'clear',
+    length: 3.7,
+    width: 1.56,
+  },
+  gol: {
+    id: 'gol',
+    name: 'VW Gol GTI 1989',
+    shortName: 'Gol GTI',
+    year: 1989,
+    subtitle: 'Azul Mônaco · Saia e blusa',
+    engineLabel: 'AP 4 · 2.0L',
+    engineType: 'ap4',
+    price: 6800,
+    plate: 'G0LG789',
+    baseHp: 156,
+    baseWeight: 960,
+    baseGrip: 0.83,
+    baseShiftTime: 0.2,
+    redlineRpm: 6500,
+    maxRpm: 7200,
+    idleRpm: 920,
+    optimalShiftMin: 0.85,
+    optimalShiftMax: 0.96,
+    gearRatios: [3.42, 2.05, 1.39, 1.02, 0.81],
+    finalDrive: 3.94,
+    dragCoeff: 0.36,
+    wheelRadius: 0.3,
+    defaultColor: '#1d3c68',
+    defaultStripeColor: '#b8c2ce',
+    defaultWheel: 'orbital',
+    defaultLivery: 'side',
+    defaultSpoiler: 'lip',
+    defaultExhaust: 'single',
+    defaultStance: 1,
+    defaultTint: 'clear',
+    length: 3.88,
+    width: 1.65,
+  },
+  opala: {
+    id: 'opala',
+    name: 'GM Opala SS 4100',
+    shortName: 'Opala SS',
+    year: 1976,
+    subtitle: 'Laranja Boreal · 6 cilindros',
+    engineLabel: '6 Cil · 4.1L',
+    engineType: 'inline6',
+    price: 12500,
+    plate: '0P4L4SS',
+    baseHp: 228,
+    baseWeight: 1180,
+    baseGrip: 0.86,
+    baseShiftTime: 0.19,
+    redlineRpm: 5800,
+    maxRpm: 6400,
+    idleRpm: 780,
+    optimalShiftMin: 0.83,
+    optimalShiftMax: 0.95,
+    gearRatios: [2.85, 1.92, 1.34, 0.96],
+    finalDrive: 3.54,
+    dragCoeff: 0.38,
+    wheelRadius: 0.33,
+    defaultColor: '#f97316',
+    defaultStripeColor: '#111827',
+    defaultWheel: 'spoke',
+    defaultLivery: 'side',
+    defaultSpoiler: 'none',
+    defaultExhaust: 'dual',
+    defaultStance: 1,
+    defaultTint: 'clear',
+    length: 4.62,
+    width: 1.76,
+  },
+  chrysler: {
+    id: 'chrysler',
+    name: 'Chrysler 300 1970',
+    shortName: 'Chrysler 300',
+    year: 1970,
+    subtitle: 'Conversível verde · Rei V8',
+    engineLabel: 'V8 440 · 7.2L',
+    engineType: 'v8',
+    price: 22000,
+    plate: 'C300V87',
+    baseHp: 335,
+    baseWeight: 1620,
+    baseGrip: 0.9,
+    baseShiftTime: 0.18,
+    redlineRpm: 6000,
+    maxRpm: 6700,
+    idleRpm: 700,
+    optimalShiftMin: 0.84,
+    optimalShiftMax: 0.96,
+    gearRatios: [2.75, 1.84, 1.3, 0.92, 0.74],
+    finalDrive: 3.35,
+    dragCoeff: 0.35,
+    wheelRadius: 0.34,
+    defaultColor: '#315241',
+    defaultStripeColor: '#edece6',
+    defaultWheel: 'steel',
+    defaultLivery: 'none',
+    defaultSpoiler: 'none',
+    defaultExhaust: 'dual',
+    defaultStance: 0,
+    defaultTint: 'clear',
+    length: 5.5,
+    width: 1.98,
+  },
+};
+
+export const CAR_ORDER: CarId[] = ['fusca', 'uno', 'gol', 'opala', 'chrysler'];
+
+export const PAINT_COLORS = [
+  { label: 'Bege Areia', value: '#c7be9b' },
+  { label: 'Azul Uno', value: '#1e2c63' },
+  { label: 'Azul Mônaco', value: '#1d3c68' },
+  { label: 'Laranja Boreal', value: '#f97316' },
+  { label: 'Verde Musgo', value: '#315241' },
+  { label: 'Vermelho Rally', value: '#e03e2f' },
+  { label: 'Amarelo Ipê', value: '#f5b700' },
+  { label: 'Branco Pérola', value: '#f1f5f9' },
+  { label: 'Cinza Chumbo', value: '#475569' },
+  { label: 'Preto Ônix', value: '#18181b' },
+];
+
+export const STRIPE_COLORS = [
+  { label: 'Preto', value: '#111827' },
+  { label: 'Prata', value: '#b8c2ce' },
+  { label: 'Branco', value: '#f8fafc' },
+  { label: 'Dourado', value: '#eab308' },
+  { label: 'Vermelho', value: '#dc2626' },
+];
+
+export const WHEEL_OPTIONS: { id: WheelStyle; label: string }[] = [
+  { id: 'steel', label: 'Calota' },
+  { id: 'orbital', label: 'Orbital' },
+  { id: 'weld', label: 'Weld Drag' },
+  { id: 'bbs', label: 'BBS Raiada' },
+  { id: 'spoke', label: 'SS / 5 Raios' },
+];
+
+export const WHEEL_COLORS = [
+  { label: 'Prata', value: '#cbd5e1' },
+  { label: 'Dourado', value: '#d9a441' },
+  { label: 'Preto', value: '#1f2937' },
+  { label: 'Grafite', value: '#4b5563' },
+  { label: 'Bronze', value: '#92400e' },
+];
+
+export const FINISH_OPTIONS: { id: PaintFinish; label: string }[] = [
+  { id: 'gloss', label: 'Brilhante' },
+  { id: 'metallic', label: 'Metálico' },
+  { id: 'matte', label: 'Fosco' },
+];
+
+export const LIVERY_OPTIONS: { id: LiveryStyle; label: string }[] = [
+  { id: 'none', label: 'Lisa' },
+  { id: 'double', label: 'Faixa Dupla' },
+  { id: 'side', label: 'Lateral SS/GTI' },
+  { id: 'hood', label: 'Capô Preto' },
+];
+
+export const SPOILER_OPTIONS: { id: SpoilerStyle; label: string }[] = [
+  { id: 'none', label: 'Nenhum' },
+  { id: 'lip', label: 'Lip' },
+  { id: 'gt', label: 'GT' },
+  { id: 'drag', label: 'Asa Drag' },
+];
+
+export const EXHAUST_OPTIONS: { id: ExhaustStyle; label: string }[] = [
+  { id: 'single', label: 'Simples' },
+  { id: 'dual', label: 'Duplo' },
+  { id: 'straight', label: 'Diretão' },
+];
+
+export const STANCE_OPTIONS: { id: StanceLevel; label: string }[] = [
+  { id: 0, label: 'Original' },
+  { id: 1, label: 'Rebaixado' },
+  { id: 2, label: 'Fixa' },
+];
+
+export const TINT_OPTIONS: { id: WindowTint; label: string }[] = [
+  { id: 'clear', label: 'Claro' },
+  { id: 'medium', label: 'G20' },
+  { id: 'dark', label: 'G5' },
+];
+
+export interface UpgradeCategoryMeta {
+  key: keyof MechanicalUpgrades;
+  label: string;
+  desc: string;
+  minLevel: number;
+  maxLevel: number;
+  costs: number[];
+}
+
+export const UPGRADE_CATEGORIES: UpgradeCategoryMeta[] = [
+  {
+    key: 'engine',
+    label: 'Motor',
+    desc: 'Comando, cabeçote e escape para mais cavalos.',
+    minLevel: 1,
+    maxLevel: 5,
+    costs: [0, 0, 750, 1500, 2900, 5200],
+  },
+  {
+    key: 'turbo',
+    label: 'Turbo',
+    desc: 'Caracol com som TU-TU-TU nas trocas.',
+    minLevel: 0,
+    maxLevel: 5,
+    costs: [0, 900, 1750, 3100, 5000, 7600],
+  },
+  {
+    key: 'gearbox',
+    label: 'Câmbio',
+    desc: 'Embreagem de cerâmica e trocas mais rápidas.',
+    minLevel: 1,
+    maxLevel: 5,
+    costs: [0, 0, 650, 1300, 2400, 4200],
+  },
+  {
+    key: 'tires',
+    label: 'Pneus',
+    desc: 'Aderência radial/slick para largar sem patinar.',
+    minLevel: 1,
+    maxLevel: 5,
+    costs: [0, 0, 600, 1200, 2200, 3900],
+  },
+  {
+    key: 'nitro',
+    label: 'Nitro',
+    desc: 'Impulso extra com chama azul no escape.',
+    minLevel: 0,
+    maxLevel: 5,
+    costs: [0, 1100, 2100, 3500, 5400, 8000],
+  },
+];
+
+export function createDefaultVisual(carId: CarId): VisualCustomization {
+  const s = CAR_SPECS[carId];
+  return {
+    color: s.defaultColor,
+    finish: carId === 'chrysler' || carId === 'gol' ? 'metallic' : 'gloss',
+    stripeColor: s.defaultStripeColor,
+    wheel: s.defaultWheel,
+    wheelColor: s.defaultWheel === 'bbs' ? '#d9a441' : '#cbd5e1',
+    livery: s.defaultLivery,
+    spoiler: s.defaultSpoiler,
+    exhaust: s.defaultExhaust,
+    stance: s.defaultStance,
+    tint: s.defaultTint,
+    plate: s.plate,
+  };
+}
+
+export function createDefaultUpgrades(): MechanicalUpgrades {
+  return {
+    engine: 1,
+    turbo: 0,
+    gearbox: 1,
+    tires: 1,
+    nitro: 0,
+  };
+}
+
+export function computeCarStats(
+  carId: CarId,
+  upgrades: MechanicalUpgrades,
+): ComputedCarStats {
+  const s = CAR_SPECS[carId];
+  const engineMult = 1 + (upgrades.engine - 1) * 0.14;
+  const turboAdd = upgrades.turbo > 0 ? s.baseHp * (0.14 + upgrades.turbo * 0.11) : 0;
+  const hp = Math.round(s.baseHp * engineMult + turboAdd);
+
+  const weight = Math.round(
+    s.baseWeight - (upgrades.engine - 1) * 12 - (upgrades.gearbox - 1) * 8,
+  );
+
+  const grip = Math.min(1.42, s.baseGrip + (upgrades.tires - 1) * 0.11);
+  const shiftTime = Math.max(0.06, s.baseShiftTime - (upgrades.gearbox - 1) * 0.036);
+
+  let gearRatios = [...s.gearRatios];
+  if (gearRatios.length === 4 && upgrades.gearbox >= 3) {
+    gearRatios = [gearRatios[0], gearRatios[1], gearRatios[2], gearRatios[3], 0.78];
+  }
+  const finalDrive = s.finalDrive * (1 + (upgrades.gearbox - 1) * 0.025);
+
+  const nitroPower = upgrades.nitro > 0 ? 1.24 + upgrades.nitro * 0.06 : 1;
+  const nitroDuration = upgrades.nitro > 0 ? 1.6 + upgrades.nitro * 0.42 : 0;
+  const turboBoostBar = upgrades.turbo > 0 ? 0.5 + upgrades.turbo * 0.32 : 0;
+
+  return {
+    hp,
+    weight,
+    grip,
+    shiftTime,
+    gearRatios,
+    finalDrive,
+    powerToWeight: Math.round((hp / (weight / 1000)) * 10) / 10,
+    nitroPower,
+    nitroDuration,
+    turboBoostBar,
+  };
+}
+
+export const RIVALS: RivalPreset[] = [
+  {
+    tier: 0,
+    name: 'Zé do Bairro',
+    title: 'Iniciante · Fusca 1967',
+    carId: 'fusca',
+    visual: createDefaultVisual('fusca'),
+    upgrades: { engine: 1, turbo: 0, gearbox: 1, tires: 1, nitro: 0 },
+    reactionTime: 0.46,
+    shiftSkill: 0.48,
+    reward201: 750,
+    reward402: 1100,
+  },
+  {
+    tier: 1,
+    name: 'Rafa do Uno',
+    title: 'Racha da Ponte · Uno Way',
+    carId: 'uno',
+    visual: createDefaultVisual('uno'),
+    upgrades: { engine: 2, turbo: 1, gearbox: 2, tires: 2, nitro: 0 },
+    reactionTime: 0.35,
+    shiftSkill: 0.62,
+    reward201: 1350,
+    reward402: 1950,
+  },
+  {
+    tier: 2,
+    name: 'Thiago GTI',
+    title: 'Rei do Asfalto · Gol GTI',
+    carId: 'gol',
+    visual: createDefaultVisual('gol'),
+    upgrades: { engine: 3, turbo: 2, gearbox: 2, tires: 3, nitro: 1 },
+    reactionTime: 0.25,
+    shiftSkill: 0.72,
+    reward201: 2200,
+    reward402: 3100,
+  },
+  {
+    tier: 3,
+    name: 'Carlão 4100',
+    title: 'Lenda SS · Opala 4100',
+    carId: 'opala',
+    visual: createDefaultVisual('opala'),
+    upgrades: { engine: 4, turbo: 2, gearbox: 3, tires: 3, nitro: 2 },
+    reactionTime: 0.19,
+    shiftSkill: 0.81,
+    reward201: 3500,
+    reward402: 4900,
+  },
+  {
+    tier: 4,
+    name: 'Barão V8',
+    title: 'Chefe da Rodovia · Chrysler 300',
+    carId: 'chrysler',
+    visual: createDefaultVisual('chrysler'),
+    upgrades: { engine: 5, turbo: 3, gearbox: 4, tires: 4, nitro: 3 },
+    reactionTime: 0.13,
+    shiftSkill: 0.88,
+    reward201: 5500,
+    reward402: 7800,
+  },
+];
+
+export function formatMoney(amount: number): string {
+  return `R$ ${Math.round(amount).toLocaleString('pt-BR')}`;
+}
+
+export function formatTime(seconds: number): string {
+  const clamped = Math.max(0, seconds);
+  const mins = Math.floor(clamped / 60);
+  const secs = Math.floor(clamped % 60);
+  const hundredths = Math.floor((clamped - Math.floor(clamped)) * 100);
+  if (mins > 0) {
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+  }
+  return `${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+}

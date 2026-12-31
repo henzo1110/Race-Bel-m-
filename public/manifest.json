@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Reta Clássica BR — Arrancada de Rua",
+  "short_name": "Reta BR",
+  "description": "Arrancada de rua 3D com carros clássicos brasileiros, tempo de reação, troca de marchas manual e customização.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#1b1635",
+  "background_color": "#141129",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

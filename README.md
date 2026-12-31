@@ -1,11 +1,34 @@
-<div align="center">
+# Reta Clássica BR — Arrancada Noturna em Belém do Pará
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Jogo de arrancada 2D no navegador ambientado na orla noturna de **Belém do Pará** (Baía do Guajará, Ver-o-Peso, Estação das Docas, Theatro da Paz, Basílica de Nazaré, Forte do Presépio e Farol do Mangal das Garças), com **5 carros clássicos** em ordem crescente de potência:
 
-  <h1>Built with AI Studio</h2>
+1. **VW Fusca 1967**
+2. **Fiat Uno Mille Way Economy 2009**
+3. **VW Gol GTI 1989**
+4. **GM Opala SS 4100 1976**
+5. **Chrysler 300 Convertible 1970**
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Modo Horizontal e Tela Cheia
+- O jogo é otimizado para tela deitada (`landscape`) com suporte a **Tela Cheia** (`F` ou botão no topo).
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Como publicar na Vercel (evitando erro 404)
+1. Suba esta pasta para um repositório no **GitHub** (o arquivo `package.json` e o `index.html` precisam estar na **raiz** do repositório).
+2. Na Vercel, em **Settings → Build & Development Settings**, confira se está assim:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `./` (vazio / pasta onde está o `package.json`)
+   - **Install Command:** `npm install`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Faça um **Redeploy** após atualizar os arquivos. O `vercel.json` já redireciona todas as rotas para `index.html` preservando os arquivos estáticos em `dist/`.
 
-</div>
+### Ou via terminal (Vercel CLI)
+```bash
+npm install
+npx vercel --prod
+```
+
+## Rodando localmente
+```bash
+npm install
+npm run dev
+```

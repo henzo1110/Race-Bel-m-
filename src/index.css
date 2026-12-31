@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-pixel: "Silkscreen", monospace;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    background-color: #1b1635;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.safe-area-hud {
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+  padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  padding-left: max(0.85rem, env(safe-area-inset-left));
+  padding-right: max(0.85rem, env(safe-area-inset-right));
+}
+
+.hud-text-shadow {
+  text-shadow: 0 3px 0 rgba(10, 12, 26, 0.92), 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
+.hud-panel {
+  background: rgba(15, 20, 40, 0.88);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 4px 0 rgba(9, 12, 24, 0.95);
+}
+
+/* Signature diagonal amber/black hazard-bordered pixel panel from reference image! */
+.hazard-panel {
+  position: relative;
+  background: #101628;
+  border: 2px solid #f59e0b;
+  box-shadow: 0 5px 0 rgba(7, 10, 20, 0.95), 0 0 24px rgba(245, 158, 11, 0.16);
+}
+
+.hazard-panel::before,
+.hazard-panel::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 6px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f59e0b 0px,
+    #f59e0b 4px,
+    #101628 4px,
+    #101628 8px
+  );
+  border-radius: 1px;
+}
+.hazard-panel::before {
+  left: 4px;
+}
+.hazard-panel::after {
+  right: 4px;
+}
+
+.pedal-btn {
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+  box-shadow: 0 4px 0 rgba(7, 10, 20, 0.92);
+}
+
+.pedal-btn:active {
+  transform: scale(0.93) translateY(2px);
+}
+
+/* Custom sleek scrollbar for garage drawer */
+.garage-scroll::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+.garage-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+.garage-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.65);
+  border-radius: 999px;
+}

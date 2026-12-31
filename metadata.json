@@ -1,0 +1,6 @@
+{
+  "name": "Reta Clássica BR",
+  "description": "Arrancada de rua 3D com carros clássicos brasileiros, tempo de reação, troca de marchas manual e customização visual e mecânica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
