@@ -2,6 +2,7 @@ import { SoundEngine } from './audio';
 import { BelemBoat, createBelemBoats, drawBelemPanorama } from './belemScenery';
 import { CAR_SPECS, RIVALS, computeCarStats, createDefaultUpgrades, createDefaultVisual } from './catalog';
 import { drawBrazilianCar2D } from './drawCars2d';
+import { drawNfsGarageStage } from './garageStage';
 import {
   CameraMode,
   CarId,
@@ -145,6 +146,8 @@ export class DragGameEngine {
   private resultDispatched = false;
   private shake = 0;
   private previewWheelAngle = 0;
+  private turntableAngle = 0;
+  private garageFlash = 0;
   private smokeAccum = 0;
 
   private onHud: (snap: RaceHudSnapshot) => void;
@@ -288,8 +291,11 @@ export class DragGameEngine {
     this.playerVisual = { ...visual };
     this.playerUpgrades = { ...upgrades };
     this.sound.setEngineType(CAR_SPECS[carId].engineType);
-    if (this.screenMode === 'garage' && upgrades.turbo > prevTurbo) {
-      this.spawnTurboBurst();
+    if (this.screenMode === 'garage') {
+      this.garageFlash = 1.0;
+      if (upgrades.turbo > prevTurbo) {
+        this.spawnTurboBurst();
+      }
     }
   }
 
@@ -804,9 +810,7 @@ export class DragGameEngine {
     const H = this.height;
 
     const isRacing = this.screenMode === 'racing' && Boolean(this.pPhys);
-    const activeSpeedMs = isRacing ? this.pPhys.speed : 24;
-    const cruiseBoost = isRacing ? 1 : 0.72;
-    this.scrollMeters += isRacing ? 0 : dt * activeSpeedMs * 0.42;
+    const isGarage = this.screenMode === 'garage';
 
     this.shake = Math.max(0, this.shake - dt * 28);
     const sx = (Math.random() - 0.5) * this.shake;
@@ -814,6 +818,99 @@ export class DragGameEngine {
 
     ctx.save();
     ctx.translate(sx, sy);
+
+    // DEDICATED NFS UNDERGROUND TURNTABLE SHOWROOM IN GARAGE MODE!
+    if (isGarage) {
+      this.turntableAngle += dt * 0.55;
+      this.garageFlash = Math.max(0, this.garageFlash - dt * 2.2);
+      const platformX = W * 0.5;
+      const platformY = H * 0.625;
+      const carScale = Math.min(1.56, Math.max(0.84, (H / 440) * 1.18));
+
+      drawNfsGarageStage(ctx, {
+        W,
+        H,
+        platformCenterX: platformX,
+        platformCenterY: platformY,
+        time: this.totalTime,
+        neonColor: this.playerVisual?.neonColor ?? '',
+        carColor: this.playerVisual?.color ?? '#c7be9b',
+        turntableAngle: this.turntableAngle,
+        flashPulse: this.garageFlash,
+      });
+
+      // Idle engine bounce slightly on the stationary turntable
+      const idleBob = Math.sin(this.totalTime * 14) * 0.55;
+      if (this.playerVisual && this.playerUpgrades) {
+        drawBrazilianCar2D(ctx, {
+          carId: this.playerCarId,
+          visual: this.playerVisual,
+          upgrades: this.playerUpgrades,
+          x: platformX,
+          groundY: platformY + idleBob,
+          scale: carScale,
+          wheelAngle: 0, // planted firmly on rotating platform!
+          pitchRad: 0,
+          nitroActive: false,
+          backfire: false,
+          time: this.totalTime,
+        });
+      }
+
+      // Draw turbo/install popups & shock rings right over the turntable car
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const rg = this.rings[i];
+        rg.life += dt;
+        if (rg.life < 0) continue;
+        if (rg.life >= rg.maxLife) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        const t = rg.life / rg.maxLife;
+        const curR = rg.r + (rg.maxR - rg.r) * t;
+        ctx.save();
+        ctx.globalAlpha = 1 - t;
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = Math.max(2, 6 * (1 - t));
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(platformX + rg.x * carScale, platformY + rg.y * carScale, curR * carScale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = this.comicPops.length - 1; i >= 0; i--) {
+        const cp = this.comicPops[i];
+        cp.life += dt;
+        if (cp.life < 0) continue;
+        if (cp.life >= cp.maxLife) {
+          this.comicPops.splice(i, 1);
+          continue;
+        }
+        cp.y += cp.vy * dt;
+        const t = cp.life / cp.maxLife;
+        const popScale = t < 0.16 ? 0.65 + (t / 0.16) * 0.55 : 1.15 - (t - 0.16) * 0.15;
+        ctx.save();
+        ctx.translate(platformX + cp.x * carScale, platformY + cp.y * carScale);
+        ctx.scale(popScale * cp.scale, popScale * cp.scale);
+        ctx.globalAlpha = t > 0.72 ? 1 - (t - 0.72) / 0.28 : 1;
+        ctx.font = '700 32px "Silkscreen", monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#090b14';
+        ctx.strokeText(cp.text, 0, 0);
+        ctx.fillStyle = cp.color;
+        ctx.fillText(cp.text, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      return;
+    }
+
+    const activeSpeedMs = isRacing ? this.pPhys.speed : 24;
+    const cruiseBoost = isRacing ? 1 : 0.72;
+    this.scrollMeters += isRacing ? 0 : dt * activeSpeedMs * 0.42;
 
     // 1. Tropical Belém Twilight Night Sky Gradient
     const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
@@ -852,34 +949,23 @@ export class DragGameEngine {
     ctx.fill();
 
     // Highway geometry metrics scaled cleanly to ANY landscape height!
-    const isGarage = this.screenMode === 'garage';
     const isMenu = this.screenMode === 'menu';
-    const roadTopY = isGarage ? H * 0.44 : isMenu ? H * 0.58 : H * 0.64;
-    const roadBottomY = isGarage ? H * 0.72 : isMenu ? H * 0.83 : H * 0.9;
-    const backLaneY = isGarage ? H * 0.54 : isMenu ? H * 0.66 : H * 0.715;
-    const frontLaneY = isGarage ? H * 0.625 : isMenu ? H * 0.745 : H * 0.795;
+    const roadTopY = isMenu ? H * 0.58 : H * 0.64;
+    const roadBottomY = isMenu ? H * 0.83 : H * 0.9;
+    const backLaneY = isMenu ? H * 0.66 : H * 0.715;
+    const frontLaneY = isMenu ? H * 0.745 : H * 0.795;
     const pxPerMeter = 28; // crisp sense of speed!
 
     // 2. Distant city silhouette haze behind Belém riverfront
     this.drawSkylineLayer(ctx, this.farBuildings, roadTopY - 22, this.scrollMeters * 1.4, 1800, 0.38);
     const haze = ctx.createLinearGradient(0, roadTopY - 125, 0, roadTopY + 10);
     haze.addColorStop(0, 'rgba(68, 44, 104, 0)');
-    haze.addColorStop(1, isGarage ? 'rgba(130, 118, 195, 0.45)' : 'rgba(116, 70, 120, 0.42)');
+    haze.addColorStop(1, 'rgba(116, 70, 120, 0.42)');
     ctx.fillStyle = haze;
     ctx.fillRect(0, roadTopY - 125, W, 135);
 
     // 3. Iconic Belém do Pará Waterfront Panorama (Ver-o-Peso, Estação das Docas, Theatro da Paz, Basílica, Forte, Farol, Baía do Guajará!)
     drawBelemPanorama(ctx, W, roadTopY, this.scrollMeters * 7.5, this.totalTime, this.boats);
-
-    // Subtle showroom spotlight glow in Garage so even dark cars pop crisply!
-    if (isGarage) {
-      const spot = ctx.createRadialGradient(W * 0.5, frontLaneY - 46, 16, W * 0.5, frontLaneY - 46, Math.min(W * 0.34, 320));
-      spot.addColorStop(0, 'rgba(196, 181, 253, 0.36)');
-      spot.addColorStop(0.55, 'rgba(99, 102, 241, 0.14)');
-      spot.addColorStop(1, 'rgba(99, 102, 241, 0)');
-      ctx.fillStyle = spot;
-      ctx.fillRect(W * 0.1, roadTopY - 160, W * 0.8, 220);
-    }
 
     // 4. Elevated Highway Asphalt Deck
     const roadGrad = ctx.createLinearGradient(0, roadTopY, 0, H);
@@ -919,9 +1005,9 @@ export class DragGameEngine {
     }
 
     // Screen anchor for Player Car
-    const zoomScale = isGarage ? 1.18 : this.cameraMode === 'hood' ? 1.18 : this.cameraMode === 'side' ? 0.94 : 1.05;
+    const zoomScale = this.cameraMode === 'hood' ? 1.18 : this.cameraMode === 'side' ? 0.94 : 1.05;
     const carScale = Math.min(1.52, Math.max(0.76, (H / 480) * zoomScale));
-    const playerBaseX = isGarage ? W * 0.5 : this.screenMode === 'menu' ? W * 0.46 : W * 0.34;
+    const playerBaseX = isMenu ? W * 0.46 : W * 0.34;
 
     // 5. Start & Finish Checkered Lines + Pinheirinho Light Gantry on Track!
     if (isRacing) {

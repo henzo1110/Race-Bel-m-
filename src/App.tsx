@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock, MapPin, Maximize2, Minimize2, Play, Trophy, Volume2, VolumeX, Wrench } from 'lucide-react';
-import { GarageDrawer } from './components/GarageDrawer';
+import { GarageCategory, GarageDrawer } from './components/GarageDrawer';
 import { RaceHud } from './components/RaceHud';
 import { ResultsModal } from './components/ResultsModal';
 import { RotateOverlay } from './components/RotateOverlay';
@@ -10,6 +10,7 @@ import {
   CAR_SPECS,
   RIVALS,
   UPGRADE_CATEGORIES,
+  computeCarStats,
   createDefaultUpgrades,
   createDefaultVisual,
   formatMoney,
@@ -63,6 +64,7 @@ export function App() {
 
   const [save, setSave] = useState<PlayerSave>(() => saveRef.current);
   const [screen, setScreen] = useState<ScreenMode>('menu');
+  const [garageTab, setGarageTab] = useState<GarageCategory>('cars');
   const [browsedCarId, setBrowsedCarId] = useState<CarId>(() => saveRef.current.selectedCarId);
   const [hud, setHud] = useState<RaceHudSnapshot>(INITIAL_HUD);
   const [lastResult, setLastResult] = useState<RaceResult | null>(null);
@@ -258,6 +260,7 @@ export function App() {
 
   const openGarage = () => {
     engineRef.current?.sound.playClick();
+    setGarageTab('cars');
     setBrowsedCarId(saveRef.current.selectedCarId);
     previewCarOnStage(saveRef.current.selectedCarId);
     setScreen('garage');
@@ -316,6 +319,7 @@ export function App() {
   };
 
   const updateVisual = (patch: Partial<VisualCustomization>) => {
+    engineRef.current?.sound.playClick();
     const cur = save.ownedCars[save.selectedCarId]!;
     const nextVisual = { ...cur.visual, ...patch };
     commitSave((prev) => ({
@@ -566,64 +570,83 @@ export function App() {
         </div>
       )}
 
-      {/* GARAGE MODE */}
-      {screen === 'garage' && (
-        <>
-          <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center justify-between px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))]">
-            <button
-              onClick={openMenu}
-              className="pointer-events-auto hud-panel flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-slate-900/80 cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Voltar
-            </button>
+      {/* GARAGE MODE — NFS Underground Circular Turntable Showroom */}
+      {screen === 'garage' && (() => {
+        const bOwned = save.ownedCars[browsedCarId];
+        const bSpec = CAR_SPECS[browsedCarId];
+        const bStats = computeCarStats(browsedCarId, bOwned ? bOwned.upgrades : createDefaultUpgrades());
+        return (
+          <>
+            <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))]">
+              <div className="pointer-events-auto flex items-center gap-2">
+                <button
+                  onClick={openMenu}
+                  className="hud-panel flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-slate-900/80 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Voltar
+                </button>
+                <div className="hidden items-center gap-2 rounded-lg border border-amber-400/35 bg-[#090c1a]/88 px-3 py-1 sm:flex">
+                  <span className="font-display text-base font-extrabold italic leading-none text-white">
+                    {bSpec.name}
+                  </span>
+                  <span className="border-l border-white/15 pl-2 text-[10px] font-bold text-amber-300 tabular-nums">
+                    {bStats.hp} cv · {bStats.weight} kg
+                  </span>
+                </div>
+              </div>
 
-            <div className="pointer-events-auto flex items-center gap-2">
-              <button
-                onClick={() => void toggleFullscreen()}
-                title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia horizontal'}
-                className="hud-panel flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-white transition-colors hover:bg-slate-900/80 cursor-pointer"
-              >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
-              <div className="hud-panel rounded-lg px-3 py-1 font-display text-xl font-extrabold italic text-amber-300 tabular-nums">
-                {formatMoney(save.money)}
+              <div className="pointer-events-auto flex items-center gap-2">
+                <button
+                  onClick={() => void toggleFullscreen()}
+                  title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia horizontal'}
+                  className="hud-panel flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-white transition-colors hover:bg-slate-900/80 cursor-pointer"
+                >
+                  {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </button>
+                <div className="hud-panel rounded-lg px-3 py-1 font-display text-xl font-extrabold italic text-amber-300 tabular-nums">
+                  {formatMoney(save.money)}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Single clean pair of Left/Right arrows flanking the car stage */}
-          <div className="pointer-events-none fixed inset-x-0 top-[46%] z-20 flex -translate-y-1/2 items-center justify-between px-[max(0.6rem,env(safe-area-inset-left))] sm:px-5">
-            <button
-              onClick={browsePrevCar}
-              aria-label="Carro anterior"
-              title="Carro anterior (←)"
-              className="pointer-events-auto hazard-panel flex h-12 w-10 items-center justify-center rounded-md text-amber-300 shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer sm:h-14 sm:w-12"
-            >
-              <ChevronLeft className="h-7 w-7" />
-            </button>
-            <button
-              onClick={browseNextCar}
-              aria-label="Próximo carro"
-              title="Próximo carro (→)"
-              className="pointer-events-auto hazard-panel flex h-12 w-10 items-center justify-center rounded-md text-amber-300 shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer sm:h-14 sm:w-12"
-            >
-              <ChevronRight className="h-7 w-7" />
-            </button>
-          </div>
+            {/* Clean Left/Right carousel arrows flanking the round turntable when selecting cars */}
+            {garageTab === 'cars' && (
+              <div className="pointer-events-none fixed inset-x-0 top-[46%] z-20 flex -translate-y-1/2 items-center justify-between px-[max(0.6rem,env(safe-area-inset-left))] sm:px-5">
+                <button
+                  onClick={browsePrevCar}
+                  aria-label="Carro anterior"
+                  title="Carro anterior (←)"
+                  className="pointer-events-auto hazard-panel flex h-12 w-10 items-center justify-center rounded-md text-amber-300 shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer sm:h-14 sm:w-12"
+                >
+                  <ChevronLeft className="h-7 w-7" />
+                </button>
+                <button
+                  onClick={browseNextCar}
+                  aria-label="Próximo carro"
+                  title="Próximo carro (→)"
+                  className="pointer-events-auto hazard-panel flex h-12 w-10 items-center justify-center rounded-md text-amber-300 shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer sm:h-14 sm:w-12"
+                >
+                  <ChevronRight className="h-7 w-7" />
+                </button>
+              </div>
+            )}
 
-          <GarageDrawer
-            save={save}
-            browsedCarId={browsedCarId}
-            onBrowseCar={browseCar}
-            onSelectCar={selectCar}
-            onBuyCar={buyCar}
-            onUpdateVisual={updateVisual}
-            onUpgrade={buyUpgrade}
-            onRace={() => startRace()}
-          />
-        </>
-      )}
+            <GarageDrawer
+              save={save}
+              browsedCarId={browsedCarId}
+              activeTab={garageTab}
+              onTabChange={setGarageTab}
+              onBrowseCar={browseCar}
+              onSelectCar={selectCar}
+              onBuyCar={buyCar}
+              onUpdateVisual={updateVisual}
+              onUpgrade={buyUpgrade}
+              onRace={() => startRace()}
+            />
+          </>
+        );
+      })()}
 
       {/* RACING HUD */}
       {screen === 'racing' && (

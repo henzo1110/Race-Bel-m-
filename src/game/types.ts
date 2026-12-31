@@ -16,6 +16,14 @@ export type StanceLevel = 0 | 1 | 2; // 0 = Original, 1 = Rebaixado, 2 = Fixa
 
 export type WindowTint = 'clear' | 'medium' | 'dark';
 
+export type HoodStyle = 'stock' | 'carbon' | 'scoop' | 'vented';
+
+export type FrontBumperStyle = 'stock' | 'lip' | 'sport' | 'drift';
+
+export type RearBumperStyle = 'stock' | 'diffuser' | 'sport' | 'drag';
+
+export type SideSkirtStyle = 'none' | 'street' | 'sport' | 'wide';
+
 export interface VisualCustomization {
   color: string;
   finish: PaintFinish;
@@ -28,6 +36,11 @@ export interface VisualCustomization {
   stance: StanceLevel;
   tint: WindowTint;
   plate: string;
+  hoodStyle?: HoodStyle;
+  frontBumper?: FrontBumperStyle;
+  rearBumper?: RearBumperStyle;
+  sideSkirt?: SideSkirtStyle;
+  neonColor?: string;
 }
 
 export interface MechanicalUpgrades {

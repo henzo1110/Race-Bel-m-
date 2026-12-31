@@ -38,7 +38,13 @@ export function loadSave(): PlayerSave {
       Object.entries(parsed.ownedCars).forEach(([k, val]) => {
         const mapped: CarId = k === 'chevette' ? 'uno' : k === 'maverick' ? 'chrysler' : (k as CarId);
         if (CAR_ORDER.includes(mapped) && val && val.visual && val.upgrades) {
-          cleanOwned[mapped] = val;
+          cleanOwned[mapped] = {
+            ...val,
+            visual: {
+              ...createDefaultVisual(mapped),
+              ...val.visual,
+            },
+          };
         }
       });
     }

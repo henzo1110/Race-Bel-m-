@@ -469,7 +469,23 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.globalAlpha = 0.92;
   }
 
-  // Contact shadow flush on asphalt
+  // Optional Underglow Neon splashing onto road or garage turntable!
+  if (visual.neonColor) {
+    const nSpan = Math.abs(def.rearWheelX) + 64;
+    const nGrad = ctx.createRadialGradient(0, -2, 8, 0, -2, nSpan);
+    nGrad.addColorStop(0, `${visual.neonColor}dd`);
+    nGrad.addColorStop(0.55, `${visual.neonColor}66`);
+    nGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = nGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, nSpan, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp bright neon tube line under rocker panel
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(def.rearWheelX + 20, -4 + stanceDrop * 0.4, def.frontWheelX - def.rearWheelX - 40, 2.5);
+  }
+
+  // Contact shadow flush on asphalt / turntable
   ctx.fillStyle = 'rgba(7, 9, 20, 0.58)';
   ctx.beginPath();
   ctx.ellipse(0, 0, Math.abs(def.rearWheelX) + 58, 8.5, 0, 0, Math.PI * 2);
@@ -842,6 +858,63 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.stroke();
   }
 
+  // Customizable Hood Style (Capô: original / carbono / scoop / aliviado)
+  const hoodStyle = visual.hoodStyle ?? 'stock';
+  if (hoodStyle !== 'stock') {
+    const [hx1, hx2, hyBase] = def.hoodRange;
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2;
+    if (hoodStyle === 'carbon') {
+      // Carbon fiber dark woven hood panel
+      ctx.fillStyle = '#181c24';
+      ctx.beginPath();
+      ctx.moveTo(hx1 - 2, hyBase - 5);
+      ctx.lineTo(hx2 + 4, hyBase + 5);
+      ctx.lineTo(hx2 + 4, hyBase + 10);
+      ctx.lineTo(hx1 - 2, hyBase + 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Subtle diagonal carbon weave highlight ticks
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.2;
+      for (let cx = hx1 + 4; cx < hx2; cx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(cx, hyBase - 3 + ((cx - hx1) / (hx2 - hx1)) * 9);
+        ctx.lineTo(cx + 4, hyBase + 1 + ((cx - hx1) / (hx2 - hx1)) * 9);
+        ctx.stroke();
+      }
+    } else if (hoodStyle === 'scoop') {
+      // Classic raised muscle hood scoop with dark front intake!
+      ctx.fillStyle = visual.color;
+      ctx.beginPath();
+      ctx.moveTo(hx1 + 8, hyBase);
+      ctx.lineTo(hx2 - 14, hyBase + 3);
+      ctx.lineTo(hx2 - 12, hyBase - 8);
+      ctx.lineTo(hx1 + 14, hyBase - 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#090b14';
+      ctx.fillRect(hx2 - 16, hyBase - 7, 5, 9);
+    } else if (hoodStyle === 'vented') {
+      // Aggressive twin-vented drag / tuner hood
+      ctx.fillStyle = '#1e2433';
+      ctx.beginPath();
+      ctx.moveTo(hx1 + 4, hyBase - 2);
+      ctx.lineTo(hx2 - 6, hyBase + 4);
+      ctx.lineTo(hx2 - 4, hyBase - 5);
+      ctx.lineTo(hx1 + 12, hyBase - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Bright twin cooling vents
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(hx1 + 18, hyBase - 6, 10, 4);
+      ctx.fillRect(hx1 + 34, hyBase - 4, 10, 4);
+    }
+  }
+
   // Turbo Level 4+ Chrome Hood Blower Scoop
   if (upgrades.turbo >= 4) {
     const [bx, by] = def.blowerPos;
@@ -864,9 +937,43 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.strokeRect(ix - 8, iy, 12, 9);
   }
 
-  // Front & rear bumpers (iconic styling per car photo!)
+  // Customizable Side Skirts (Saias laterais between both wheel arches)
+  const sideSkirt = visual.sideSkirt ?? 'none';
+  if (sideSkirt !== 'none') {
+    const skX = def.rearWheelX + def.wheelR + 2;
+    const skW = def.frontWheelX - def.wheelR - skX - 2;
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 1.8;
+    if (sideSkirt === 'street') {
+      ctx.fillStyle = shadeHex(visual.color, 0.85);
+      ctx.fillRect(skX, -19, skW, 6);
+      ctx.strokeRect(skX, -19, skW, 6);
+    } else if (sideSkirt === 'sport') {
+      ctx.fillStyle = visual.color;
+      ctx.fillRect(skX - 1, -21, skW + 2, 9);
+      ctx.strokeRect(skX - 1, -21, skW + 2, 9);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(skX + 2, -16, skW - 4, 3);
+    } else if (sideSkirt === 'wide') {
+      ctx.fillStyle = shadeHex(visual.color, 0.92);
+      ctx.beginPath();
+      ctx.moveTo(skX - 3, -24);
+      ctx.lineTo(skX + skW + 3, -24);
+      ctx.lineTo(skX + skW + 5, -11);
+      ctx.lineTo(skX - 5, -11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Aggressive rear brake duct intake
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(skX + 6, -21, 14, 7);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(skX + 6, -13, skW - 12, 2);
+    }
+  }
+
+  // Front & rear bumpers (iconic stock styling + customizable NFS bodykits!)
   if (carId === 'uno') {
-    // Chunky matte dark-grey Uno Way plastic bumpers
     ctx.fillStyle = '#484f5c';
     ctx.strokeStyle = '#090b14';
     ctx.lineWidth = 2;
@@ -875,7 +982,6 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.fillRect(def.taillight[0] - 5, -32, 20, 15);
     ctx.strokeRect(def.taillight[0] - 5, -32, 20, 15);
   } else if (carId === 'gol') {
-    // Silver-grey Gol GTI lower bumpers + amber lower fog lamp!
     ctx.fillStyle = '#b8c2ce';
     ctx.strokeStyle = '#090b14';
     ctx.lineWidth = 2;
@@ -883,11 +989,9 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.strokeRect(def.headlight[0] - 6, -32, 21, 14);
     ctx.fillRect(def.taillight[0] - 5, -32, 18, 14);
     ctx.strokeRect(def.taillight[0] - 5, -32, 18, 14);
-    // Yellow lower bumper fog lamp
     ctx.fillStyle = '#facc15';
     ctx.fillRect(def.headlight[0] + 6, -26, 7, 4.5);
   } else if (carId === 'fusca') {
-    // Classic double-tube chrome bumper with overrider guards
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#090b14';
     ctx.lineWidth = 1.9;
@@ -900,7 +1004,6 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.fillRect(def.taillight[0] - 4, -32, 4, 15);
     ctx.strokeRect(def.taillight[0] - 4, -32, 4, 15);
   } else {
-    // Heavy classic chrome bumpers (Opala SS & Chrysler 300)
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#090b14';
     ctx.lineWidth = 2;
@@ -909,6 +1012,113 @@ export function drawBrazilianCar2D(ctx: CanvasRenderingContext2D, opts: CarDrawO
     ctx.strokeRect(def.headlight[0] - 4, -27, bw, 10);
     ctx.fillRect(def.taillight[0] - 6, -27, bw - 2, 10);
     ctx.strokeRect(def.taillight[0] - 6, -27, bw - 2, 10);
+  }
+
+  // Customizable Front Bumper Add-ons (Para-choque dianteiro)
+  const frontBumper = visual.frontBumper ?? 'stock';
+  const fbx = def.headlight[0];
+  if (frontBumper === 'lip') {
+    // Low extended front chin splitter
+    ctx.fillStyle = '#181c24';
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fbx - 8, -18);
+    ctx.lineTo(fbx + 22, -18);
+    ctx.lineTo(fbx + 24, -12);
+    ctx.lineTo(fbx - 8, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(fbx - 6, -15, 27, 2);
+  } else if (frontBumper === 'sport') {
+    // Deep painted sport aero bumper with black intake grille
+    ctx.fillStyle = visual.color;
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(fbx - 10, -34);
+    ctx.lineTo(fbx + 22, -32);
+    ctx.lineTo(fbx + 24, -12);
+    ctx.lineTo(fbx - 10, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(fbx + 2, -26, 17, 9);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(fbx + 5, -24, 11, 5);
+  } else if (frontBumper === 'drift') {
+    // Aggressive drift bumper + angled side canards + extended splitter
+    ctx.fillStyle = shadeHex(visual.color, 0.88);
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(fbx - 12, -36);
+    ctx.lineTo(fbx + 24, -34);
+    ctx.lineTo(fbx + 28, -11);
+    ctx.lineTo(fbx - 12, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#090b14';
+    ctx.fillRect(fbx + 2, -28, 19, 12);
+    // Bright drift canard fin
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(fbx - 10, -28, 11, 4);
+    ctx.fillRect(fbx + 8, -13, 22, 3);
+  }
+
+  // Customizable Rear Bumper Add-ons (Para-choque traseiro)
+  const rearBumper = visual.rearBumper ?? 'stock';
+  const rbx = def.taillight[0];
+  if (rearBumper === 'diffuser') {
+    ctx.fillStyle = '#181c24';
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2;
+    ctx.fillRect(rbx - 10, -21, 24, 10);
+    ctx.strokeRect(rbx - 10, -21, 24, 10);
+    // Vertical diffuser fins
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(rbx - 6, -19, 2.5, 8);
+    ctx.fillRect(rbx + 1, -19, 2.5, 8);
+    ctx.fillRect(rbx + 8, -19, 2.5, 8);
+  } else if (rearBumper === 'sport') {
+    ctx.fillStyle = visual.color;
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(rbx - 10, -32);
+    ctx.lineTo(rbx + 18, -32);
+    ctx.lineTo(rbx + 18, -12);
+    ctx.lineTo(rbx - 11, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(rbx - 8, -20, 22, 5);
+  } else if (rearBumper === 'drag') {
+    // Drag parachute pack & extended wheelie-bar trim!
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#090b14';
+    ctx.lineWidth = 2;
+    ctx.fillRect(rbx - 20, -40, 16, 14);
+    ctx.strokeRect(rbx - 20, -40, 16, 14);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(rbx - 18, -38, 12, 4);
+    // Wheelie bar extending behind rear bumper
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(rbx - 2, -16);
+    ctx.lineTo(rbx - 32, -9);
+    ctx.stroke();
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.arc(rbx - 32, -9, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   // Amber side marker lamp on Chrysler 300 & Opala SS

@@ -3,10 +3,14 @@ import {
   CarSpec,
   ComputedCarStats,
   ExhaustStyle,
+  FrontBumperStyle,
+  HoodStyle,
   LiveryStyle,
   MechanicalUpgrades,
   PaintFinish,
+  RearBumperStyle,
   RivalPreset,
+  SideSkirtStyle,
   SpoilerStyle,
   StanceLevel,
   VisualCustomization,
@@ -266,6 +270,44 @@ export const TINT_OPTIONS: { id: WindowTint; label: string }[] = [
   { id: 'dark', label: 'G5' },
 ];
 
+export const HOOD_OPTIONS: { id: HoodStyle; label: string; desc: string }[] = [
+  { id: 'stock', label: 'Original', desc: 'De fábrica' },
+  { id: 'carbon', label: 'Carbono', desc: 'Fibra escura' },
+  { id: 'scoop', label: 'Scoop', desc: 'Entrada de ar' },
+  { id: 'vented', label: 'Aliviado', desc: 'Dutos duplos' },
+];
+
+export const FRONT_BUMPER_OPTIONS: { id: FrontBumperStyle; label: string; desc: string }[] = [
+  { id: 'stock', label: 'Original', desc: 'De fábrica' },
+  { id: 'lip', label: 'Lip Front', desc: 'Splitter baixo' },
+  { id: 'sport', label: 'Esportivo', desc: 'Entradas aero' },
+  { id: 'drift', label: 'Drift', desc: 'Canards + grade' },
+];
+
+export const REAR_BUMPER_OPTIONS: { id: RearBumperStyle; label: string; desc: string }[] = [
+  { id: 'stock', label: 'Original', desc: 'De fábrica' },
+  { id: 'diffuser', label: 'Difusor', desc: 'Aletas aero' },
+  { id: 'sport', label: 'Esportivo', desc: 'Saia traseira' },
+  { id: 'drag', label: 'Drag', desc: 'Paraquedas pro' },
+];
+
+export const SIDE_SKIRT_OPTIONS: { id: SideSkirtStyle; label: string; desc: string }[] = [
+  { id: 'none', label: 'Original', desc: 'Limpa' },
+  { id: 'street', label: 'Rua', desc: 'Perfil baixo' },
+  { id: 'sport', label: 'Esportiva', desc: 'Degrau aero' },
+  { id: 'wide', label: 'Bodykit', desc: 'Larga + vinco' },
+];
+
+export const NEON_COLORS: { label: string; value: string }[] = [
+  { label: 'Desligado', value: '' },
+  { label: 'Ciano', value: '#22d3ee' },
+  { label: 'Roxo', value: '#a855f7' },
+  { label: 'Verde', value: '#22c55e' },
+  { label: 'Vermelho', value: '#ef4444' },
+  { label: 'Âmbar', value: '#f59e0b' },
+  { label: 'Branco', value: '#f8fafc' },
+];
+
 export interface UpgradeCategoryMeta {
   key: keyof MechanicalUpgrades;
   label: string;
@@ -332,6 +374,11 @@ export function createDefaultVisual(carId: CarId): VisualCustomization {
     stance: s.defaultStance,
     tint: s.defaultTint,
     plate: s.plate,
+    hoodStyle: 'stock',
+    frontBumper: 'stock',
+    rearBumper: 'stock',
+    sideSkirt: 'none',
+    neonColor: '',
   };
 }
 
