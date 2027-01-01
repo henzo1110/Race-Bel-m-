@@ -46,8 +46,8 @@ export interface VisualCustomization {
 export interface MechanicalUpgrades {
   engine: number; // 1..5
   turbo: number; // 0..5 (0 = aspirado)
-  gearbox: number; // 1..5
-  tires: number; // 1..5
+  gearbox: number; // 1..5 (Diferencial LSD & câmbio)
+  tires: number; // 1..5 (Pneus & kit de ângulo)
   nitro: number; // 0..5 (0 = sem nitro)
 }
 
@@ -68,9 +68,9 @@ export interface CarSpec {
   redlineRpm: number;
   maxRpm: number;
   idleRpm: number;
-  optimalShiftMin: number; // fraction of redline (e.g. 0.85)
-  optimalShiftMax: number; // fraction of redline (e.g. 0.96)
-  gearRatios: number[]; // length 4 or 5
+  optimalShiftMin: number;
+  optimalShiftMax: number;
+  gearRatios: number[];
   finalDrive: number;
   dragCoeff: number;
   wheelRadius: number;
@@ -82,7 +82,6 @@ export interface CarSpec {
   defaultExhaust: ExhaustStyle;
   defaultStance: StanceLevel;
   defaultTint: WindowTint;
-  // Relative 3D proportions for collision / camera / tree alignment
   length: number;
   width: number;
 }
@@ -95,9 +94,11 @@ export interface ComputedCarStats {
   gearRatios: number[];
   finalDrive: number;
   powerToWeight: number; // hp / ton
-  nitroPower: number; // extra hp multiplier when active
+  nitroPower: number; // extra torque multiplier when active
   nitroDuration: number; // seconds
   turboBoostBar: number;
+  maxDriftAngleDeg: number; // steering/angle kit rating
+  driftHandling: number; // 1..10 rating for garage display
 }
 
 export interface RivalPreset {
@@ -107,15 +108,19 @@ export interface RivalPreset {
   carId: CarId;
   visual: VisualCustomization;
   upgrades: MechanicalUpgrades;
-  reactionTime: number; // target reaction time in seconds
-  shiftSkill: number; // 0..1 accuracy
-  reward201: number;
-  reward402: number;
+  driftSkill: number; // 0..1 scoring & line fidelity
+  driftSpeed: number; // target cruise speed in m/s on curves
+  reward2Laps: number;
+  reward3Laps: number;
 }
 
-export type RaceDistance = 201 | 402;
+export type DriftLaps = 2 | 3;
 
-export type ScreenMode = 'menu' | 'garage' | 'racing' | 'results';
+export type ScreenMode = 'menu' | 'garage' | 'open_world' | 'racing' | 'results';
+
+export type PlayCategory = 'open_world' | 'drift_race';
+
+export type DriftOpponentType = 'bot' | 'online';
 
 export type CameraMode = 'chase' | 'side' | 'hood';
 
@@ -136,86 +141,122 @@ export type GarageCategory =
 
 export type RacePhase =
   | 'idle'
-  | 'staging'
   | 'countdown'
   | 'green'
   | 'racing'
-  | 'false_start'
+  | 'waiting_opponent'
   | 'finished';
 
-export type ShiftFeedbackKind = 'none' | 'perfect' | 'good' | 'early' | 'late' | 'launch_perfect' | 'launch_good' | 'launch_slow' | 'false_start' | 'nitro';
+export type DriftFeedbackKind =
+  | 'none'
+  | 'combo'
+  | 'tandem'
+  | 'clipping'
+  | 'crash'
+  | 'nitro'
+  | 'lap'
+  | 'go';
 
-export interface ShiftFeedback {
-  kind: ShiftFeedbackKind;
+export interface DriftFeedback {
+  kind: DriftFeedbackKind;
   label: string;
   sublabel?: string;
   seq: number;
 }
 
-export interface RaceHudSnapshot {
+export interface MinimapDot {
+  id: string;
+  x: number;
+  y: number;
+  isDrifting: boolean;
+}
+
+export interface NearbyChallengeTarget {
+  id: string;
+  nickname: string;
+  distanceM: number;
+}
+
+export interface DriftHudSnapshot {
+  mode: 'open_world' | 'circuit';
+  isOnlineBattle: boolean;
+  opponentName: string;
   phase: RacePhase;
-  distance: RaceDistance;
-  treeStep: number; // 0=pre, 1=amber1, 2=amber2, 3=amber3, 4=green, -1=red(false start)
-  raceTime: number;
-  reactionTime: number | null;
-  playerDist: number;
-  rivalDist: number;
+  laps: DriftLaps;
+  currentLap: number;
+  countdownStep: number; // 0=none, 1=3, 2=2, 3=1, 4=DRIFT!
+  elapsedTime: number;
+  playerScore: number;
+  rivalScore: number;
+  pendingPoints: number;
+  comboMult: number;
+  comboTimerNorm: number; // 0..1 remaining time to keep combo alive
+  driftAngleDeg: number; // current slip angle
+  isDrifting: boolean;
+  isTandem: boolean;
+  tandemDistanceM: number;
   playerSpeedKmh: number;
   playerRpm: number;
   playerRedline: number;
   playerMaxRpm: number;
-  playerGear: number; // 0 = N, 1..N
+  playerGear: number;
   playerTotalGears: number;
-  position: 1 | 2;
-  gapMeters: number; // positive = ahead
   nitroCharge: number; // 0..1
   nitroActive: boolean;
-  shifting: boolean;
-  wheelspin: number; // 0..1
-  optimalShiftMin: number;
-  optimalShiftMax: number;
-  feedback: ShiftFeedback;
-  throttleEngaged: boolean;
-  perfectShifts: number;
-  totalShifts: number;
+  handbrakeActive: boolean;
+  playerMapX: number; // 0..100 normalized minimap coords
+  playerMapY: number;
+  playerMapHeading: number;
+  rivalMapX: number;
+  rivalMapY: number;
+  remoteMapDots: MinimapDot[];
+  nearbyTarget: NearbyChallengeTarget | null;
+  clippingHits: number;
+  maxCombo: number;
+  maxAngleDeg: number;
+  feedback: DriftFeedback;
+  winning: boolean;
 }
 
-export interface RaceResult {
+export interface DriftResult {
+  isOnline: boolean;
   won: boolean;
-  distance: RaceDistance;
-  rival: RivalPreset;
-  playerTime: number;
-  rivalTime: number;
-  reactionTime: number | null;
-  falseStart: boolean;
-  topSpeedKmh: number;
-  perfectShifts: number;
-  totalShifts: number;
+  laps: DriftLaps;
+  opponentName: string;
+  opponentTitle: string;
+  rival?: RivalPreset;
+  playerScore: number;
+  rivalScore: number;
+  maxCombo: number;
+  maxAngleDeg: number;
+  tandemSeconds: number;
+  clippingHits: number;
+  elapsedTime: number;
   baseReward: number;
-  bonusLaunch: number;
-  bonusShifts: number;
+  bonusTandem: number;
+  bonusCombo: number;
   bonusRecord: number;
   totalReward: number;
   isNewRecord: boolean;
   previousRecord: number | null;
   unlockedNextTier: boolean;
+  opponentDisconnected?: boolean;
 }
 
 export interface OwnedCarData {
   visual: VisualCustomization;
   upgrades: MechanicalUpgrades;
-  best201: number | null;
-  best402: number | null;
+  bestDriftScore: number | null;
 }
 
 export interface PlayerSave {
+  nickname: string;
   money: number;
   selectedCarId: CarId;
   ownedCars: Partial<Record<CarId, OwnedCarData>>;
-  selectedDistance: RaceDistance;
+  selectedLaps: DriftLaps;
   selectedTier: number; // 0..4
   maxUnlockedTier: number; // 0..4
-  bestReactionMs: number | null;
   wins: number;
   races: number;
   muted: boolean;

@@ -44,6 +44,7 @@ export interface Car3DHandle {
   group: THREE.Group;
   bodyGroup: THREE.Group;
   wheels: THREE.Object3D[];
+  frontWheelPivots: THREE.Group[];
   flames: THREE.Mesh[];
   headlightGlows: THREE.Sprite[];
   headlightFlares: HeadlightFlareRef[];
@@ -1132,16 +1133,17 @@ export function buildBrazilianCar3D(
     flames.push(flame);
   });
 
-  // 6. 4 HIGH-DETAIL SPINNING 3D SPORTY WHEELS (flush inside arch flares!)
+  // 6. 4 HIGH-DETAIL SPINNING 3D SPORTY WHEELS (front wheels mounted on steering pivots!)
   const wheels: THREE.Object3D[] = [];
+  const frontWheelPivots: THREE.Group[] = [];
   const wheelOffsetX = d.width * 0.455 + (visual.sideSkirt === 'wide' ? 0.036 : 0);
-  const wheelCoords: [number, number, boolean][] = [
-    [-wheelOffsetX, d.frontWheelZ, false],
-    [wheelOffsetX, d.frontWheelZ, true],
-    [-wheelOffsetX, d.rearWheelZ, false],
-    [wheelOffsetX, d.rearWheelZ, true],
+  const wheelCoords: [number, number, boolean, boolean][] = [
+    [-wheelOffsetX, d.frontWheelZ, false, true],
+    [wheelOffsetX, d.frontWheelZ, true, true],
+    [-wheelOffsetX, d.rearWheelZ, false, false],
+    [wheelOffsetX, d.rearWheelZ, true, false],
   ];
-  wheelCoords.forEach(([wx, wz, isLeft]) => {
+  wheelCoords.forEach(([wx, wz, isLeft, isFront]) => {
     const wheel = buildDetailedWheel({
       carId,
       radius: d.wheelRadius,
@@ -1154,8 +1156,16 @@ export function buildBrazilianCar3D(
       isLeftSide: isLeft,
       track,
     });
-    wheel.position.set(wx, d.wheelRadius, wz);
-    group.add(wheel);
+    if (isFront) {
+      const pivot = new THREE.Group();
+      pivot.position.set(wx, d.wheelRadius, wz);
+      pivot.add(wheel);
+      group.add(pivot);
+      frontWheelPivots.push(pivot);
+    } else {
+      wheel.position.set(wx, d.wheelRadius, wz);
+      group.add(wheel);
+    }
     wheels.push(wheel);
   });
 
@@ -1214,6 +1224,7 @@ export function buildBrazilianCar3D(
     group,
     bodyGroup,
     wheels,
+    frontWheelPivots,
     flames,
     headlightGlows,
     headlightFlares,

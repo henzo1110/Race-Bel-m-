@@ -324,7 +324,7 @@ export const UPGRADE_CATEGORIES: UpgradeCategoryMeta[] = [
   {
     key: 'engine',
     label: 'Motor',
-    desc: 'Comando, cabeçote e escape para mais cavalos.',
+    desc: 'Mais torque traseiro para manter o drift em marchas altas.',
     minLevel: 1,
     maxLevel: 5,
     costs: [0, 0, 750, 1500, 2900, 5200],
@@ -332,23 +332,23 @@ export const UPGRADE_CATEGORIES: UpgradeCategoryMeta[] = [
   {
     key: 'turbo',
     label: 'Turbo',
-    desc: 'Caracol com som TU-TU-TU nas trocas.',
+    desc: 'Resposta rápida ao pisar fundo com som TU-TU-TU.',
     minLevel: 0,
     maxLevel: 5,
     costs: [0, 900, 1750, 3100, 5000, 7600],
   },
   {
     key: 'gearbox',
-    label: 'Câmbio',
-    desc: 'Embreagem de cerâmica e trocas mais rápidas.',
+    label: 'Diferencial',
+    desc: 'LSD e câmbio curto para transições rápidas de lado.',
     minLevel: 1,
     maxLevel: 5,
     costs: [0, 0, 650, 1300, 2400, 4200],
   },
   {
     key: 'tires',
-    label: 'Pneus',
-    desc: 'Aderência radial/slick para largar sem patinar.',
+    label: 'Ângulo',
+    desc: 'Kit de esterço e pneus de drift para maior ângulo e controle.',
     minLevel: 1,
     maxLevel: 5,
     costs: [0, 0, 600, 1200, 2200, 3900],
@@ -356,7 +356,7 @@ export const UPGRADE_CATEGORIES: UpgradeCategoryMeta[] = [
   {
     key: 'nitro',
     label: 'Nitro',
-    desc: 'Impulso extra com chama azul no escape.',
+    desc: 'Impulso extra com chama azul para emendar curvas longas.',
     minLevel: 0,
     maxLevel: 5,
     costs: [0, 1100, 2100, 3500, 5400, 8000],
@@ -417,9 +417,14 @@ export function computeCarStats(
   }
   const finalDrive = s.finalDrive * (1 + (upgrades.gearbox - 1) * 0.025);
 
-  const nitroPower = upgrades.nitro > 0 ? 1.24 + upgrades.nitro * 0.06 : 1;
-  const nitroDuration = upgrades.nitro > 0 ? 1.6 + upgrades.nitro * 0.42 : 0;
+  const nitroPower = upgrades.nitro > 0 ? 1.26 + upgrades.nitro * 0.06 : 1;
+  const nitroDuration = upgrades.nitro > 0 ? 1.8 + upgrades.nitro * 0.45 : 0;
   const turboBoostBar = upgrades.turbo > 0 ? 0.5 + upgrades.turbo * 0.32 : 0;
+  const maxDriftAngleDeg = Math.round(52 + (upgrades.tires - 1) * 4.5 + (upgrades.gearbox - 1) * 1.5);
+  const driftHandling = Math.min(
+    10,
+    Math.round((4.5 + upgrades.tires * 0.75 + upgrades.gearbox * 0.35 + (s.baseGrip - 0.75) * 4) * 10) / 10,
+  );
 
   return {
     hp,
@@ -432,6 +437,8 @@ export function computeCarStats(
     nitroPower,
     nitroDuration,
     turboBoostBar,
+    maxDriftAngleDeg,
+    driftHandling,
   };
 }
 
@@ -443,63 +450,67 @@ export const RIVALS: RivalPreset[] = [
     carId: 'fusca',
     visual: createDefaultVisual('fusca'),
     upgrades: { engine: 1, turbo: 0, gearbox: 1, tires: 1, nitro: 0 },
-    reactionTime: 0.46,
-    shiftSkill: 0.48,
-    reward201: 750,
-    reward402: 1100,
+    driftSkill: 0.44,
+    driftSpeed: 19.5,
+    reward2Laps: 850,
+    reward3Laps: 1250,
   },
   {
     tier: 1,
     name: 'Rafa do Uno',
-    title: 'Racha da Ponte · Uno Way',
+    title: 'Rei do Freio de Mão · Uno Way',
     carId: 'uno',
     visual: createDefaultVisual('uno'),
     upgrades: { engine: 2, turbo: 1, gearbox: 2, tires: 2, nitro: 0 },
-    reactionTime: 0.35,
-    shiftSkill: 0.62,
-    reward201: 1350,
-    reward402: 1950,
+    driftSkill: 0.58,
+    driftSpeed: 21.8,
+    reward2Laps: 1450,
+    reward3Laps: 2100,
   },
   {
     tier: 2,
     name: 'Thiago GTI',
-    title: 'Rei do Asfalto · Gol GTI',
+    title: 'Linha Limpa · Gol GTI',
     carId: 'gol',
     visual: createDefaultVisual('gol'),
     upgrades: { engine: 3, turbo: 2, gearbox: 2, tires: 3, nitro: 1 },
-    reactionTime: 0.25,
-    shiftSkill: 0.72,
-    reward201: 2200,
-    reward402: 3100,
+    driftSkill: 0.7,
+    driftSpeed: 23.6,
+    reward2Laps: 2300,
+    reward3Laps: 3300,
   },
   {
     tier: 3,
     name: 'Carlão 4100',
-    title: 'Lenda SS · Opala 4100',
+    title: 'Mestre da Fumaça · Opala SS',
     carId: 'opala',
     visual: createDefaultVisual('opala'),
     upgrades: { engine: 4, turbo: 2, gearbox: 3, tires: 3, nitro: 2 },
-    reactionTime: 0.19,
-    shiftSkill: 0.81,
-    reward201: 3500,
-    reward402: 4900,
+    driftSkill: 0.82,
+    driftSpeed: 25.4,
+    reward2Laps: 3600,
+    reward3Laps: 5100,
   },
   {
     tier: 4,
     name: 'Barão V8',
-    title: 'Chefe da Rodovia · Chrysler 300',
+    title: 'Rei do Tandem · Chrysler 300',
     carId: 'chrysler',
     visual: createDefaultVisual('chrysler'),
     upgrades: { engine: 5, turbo: 3, gearbox: 4, tires: 4, nitro: 3 },
-    reactionTime: 0.13,
-    shiftSkill: 0.88,
-    reward201: 5500,
-    reward402: 7800,
+    driftSkill: 0.92,
+    driftSpeed: 27.2,
+    reward2Laps: 5800,
+    reward3Laps: 8200,
   },
 ];
 
 export function formatMoney(amount: number): string {
   return `R$ ${Math.round(amount).toLocaleString('pt-BR')}`;
+}
+
+export function formatScore(score: number): string {
+  return Math.round(score).toLocaleString('pt-BR');
 }
 
 export function formatTime(seconds: number): string {

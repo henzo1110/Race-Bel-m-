@@ -192,7 +192,7 @@ export function GarageDrawer({
                 {spec.name}
               </span>
               <span className="hidden text-[11px] font-semibold text-amber-300 tabular-nums md:inline whitespace-nowrap">
-                {stats.hp} cv · {stats.weight} kg · {stats.powerToWeight} cv/t
+                {stats.hp} cv · {stats.weight} kg · Âng. {stats.maxDriftAngleDeg}°
               </span>
             </div>
 
