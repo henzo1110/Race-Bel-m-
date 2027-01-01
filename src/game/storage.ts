@@ -1,5 +1,5 @@
 import { CAR_ORDER, createDefaultUpgrades, createDefaultVisual } from './catalog';
-import { CarId, OwnedCarData, PlayerSave } from './types';
+import { CarId, OwnedCarData, PlayerSave, WheelStyle } from './types';
 
 const STORAGE_KEY = 'reta_classica_br_save_v2';
 
@@ -32,7 +32,17 @@ export function loadSave(): PlayerSave {
     const parsed = JSON.parse(raw) as Partial<PlayerSave> & { ownedCars?: Record<string, OwnedCarData> };
     const base = createInitialSave();
 
-    // Safely migrate legacy car IDs (chevette -> uno, maverick -> chrysler)
+    const mapWheel = (w: string | undefined): WheelStyle => {
+      if (w === 'bbs') return 'bbs_lm';
+      if (w === 'spoke') return 'work_meister';
+      if (w === 'weld') return 'te37';
+      if (w === 'te37' || w === 'bbs_lm' || w === 'work_meister' || w === 'enkei_rpf1' || w === 'rotiform' || w === 'stock') {
+        return w;
+      }
+      return 'stock';
+    };
+
+    // Safely migrate legacy car IDs (chevette -> uno, maverick -> chrysler) and wheel IDs
     const cleanOwned: Partial<Record<CarId, OwnedCarData>> = { ...base.ownedCars };
     if (parsed.ownedCars) {
       Object.entries(parsed.ownedCars).forEach(([k, val]) => {
@@ -43,6 +53,7 @@ export function loadSave(): PlayerSave {
             visual: {
               ...createDefaultVisual(mapped),
               ...val.visual,
+              wheel: mapWheel(val.visual.wheel),
             },
           };
         }

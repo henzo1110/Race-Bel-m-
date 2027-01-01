@@ -16,9 +16,10 @@ import {
   formatMoney,
   formatTime,
 } from './game/catalog';
-import { DragGameEngine } from './game/renderer2d';
+import { DragGameEngine } from './game/engine3d';
 import { loadSave, persistSave } from './game/storage';
 import {
+  CameraMode,
   CarId,
   MechanicalUpgrades,
   PlayerSave,
@@ -66,6 +67,7 @@ export function App() {
   const [screen, setScreen] = useState<ScreenMode>('menu');
   const [garageTab, setGarageTab] = useState<GarageCategory>('cars');
   const [browsedCarId, setBrowsedCarId] = useState<CarId>(() => saveRef.current.selectedCarId);
+  const [cameraMode, setCameraMode] = useState<CameraMode>('chase');
   const [hud, setHud] = useState<RaceHudSnapshot>(INITIAL_HUD);
   const [lastResult, setLastResult] = useState<RaceResult | null>(null);
   const [contextLost, setContextLost] = useState(false);
@@ -210,6 +212,16 @@ export function App() {
     browseCar(CAR_ORDER[nextIdx]);
   }, [browsedCarId, browseCar]);
 
+  const cycleCamera = useCallback(() => {
+    engineRef.current?.sound.playClick();
+    setCameraMode((prev) => {
+      const order: CameraMode[] = ['chase', 'side', 'hood'];
+      const next = order[(order.indexOf(prev) + 1) % order.length];
+      engineRef.current?.setCameraMode(next);
+      return next;
+    });
+  }, []);
+
   // Keyboard bindings during race & garage
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -249,11 +261,14 @@ export function App() {
       } else if (e.code === 'KeyN' || e.code === 'KeyX') {
         e.preventDefault();
         eng.triggerNitro();
+      } else if (e.code === 'KeyC') {
+        e.preventDefault();
+        cycleCamera();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, toggleFullscreen, browsePrevCar, browseNextCar]);
+  }, [screen, toggleFullscreen, browsePrevCar, browseNextCar, cycleCamera]);
 
   const activeOwned = save.ownedCars[save.selectedCarId]!;
   const activeRival = RIVALS[save.selectedTier] ?? RIVALS[0];
@@ -261,11 +276,17 @@ export function App() {
   const openGarage = () => {
     engineRef.current?.sound.playClick();
     setGarageTab('cars');
+    engineRef.current?.setGarageFocus('cars');
     setBrowsedCarId(saveRef.current.selectedCarId);
-    previewCarOnStage(saveRef.current.selectedCarId);
     setScreen('garage');
     engineRef.current?.setScreenMode('garage');
+    previewCarOnStage(saveRef.current.selectedCarId);
   };
+
+  const handleGarageTabChange = useCallback((tab: GarageCategory) => {
+    setGarageTab(tab);
+    engineRef.current?.setGarageFocus(tab);
+  }, []);
 
   const openMenu = () => {
     engineRef.current?.sound.playClick();
@@ -378,7 +399,7 @@ export function App() {
   };
 
   return (
-    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#1b1635]">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#0f1424]">
       {/* Dedicated Canvas mount container */}
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
@@ -593,6 +614,11 @@ export function App() {
                   <span className="border-l border-white/15 pl-2 text-[10px] font-bold text-amber-300 tabular-nums">
                     {bStats.hp} cv · {bStats.weight} kg
                   </span>
+                  <span className="hidden border-l border-white/15 pl-2 text-[10px] font-medium text-slate-300 md:inline">
+                    {garageTab === 'cars' || garageTab === 'paint' || garageTab === 'tuning'
+                      ? 'Arraste para girar'
+                      : 'Foco na peça · Arraste para girar'}
+                  </span>
                 </div>
               </div>
 
@@ -636,7 +662,7 @@ export function App() {
               save={save}
               browsedCarId={browsedCarId}
               activeTab={garageTab}
-              onTabChange={setGarageTab}
+              onTabChange={handleGarageTabChange}
               onBrowseCar={browseCar}
               onSelectCar={selectCar}
               onBuyCar={buyCar}
@@ -656,6 +682,8 @@ export function App() {
           hasNitro={activeOwned.upgrades.nitro > 0}
           muted={save.muted}
           isFullscreen={isFullscreen}
+          cameraMode={cameraMode}
+          onCycleCamera={cycleCamera}
           onToggleFullscreen={() => void toggleFullscreen()}
           onToggleMute={toggleMute}
           onExit={openMenu}

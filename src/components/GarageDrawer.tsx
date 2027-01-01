@@ -41,25 +41,13 @@ import {
 } from '../game/catalog';
 import {
   CarId,
+  GarageCategory,
   MechanicalUpgrades,
   PlayerSave,
   VisualCustomization,
 } from '../game/types';
 
-export type GarageCategory =
-  | 'cars'
-  | 'paint'
-  | 'wheels'
-  | 'hood'
-  | 'frontBumper'
-  | 'rearBumper'
-  | 'skirts'
-  | 'spoiler'
-  | 'exhaust'
-  | 'livery'
-  | 'neon'
-  | 'details'
-  | 'tuning';
+export type { GarageCategory };
 
 interface GarageDrawerProps {
   save: PlayerSave;
@@ -304,14 +292,15 @@ export function GarageDrawer({
               {WHEEL_OPTIONS.map((w) => (
                 <button
                   key={w.id}
-                  onClick={() => onUpdateVisual({ wheel: w.id })}
-                  className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  onClick={() => onUpdateVisual({ wheel: w.id, wheelColor: '#d1d5db' })}
+                  className={`flex min-w-[116px] shrink-0 flex-col items-start rounded-lg border px-2.5 py-1 text-left whitespace-nowrap transition-colors cursor-pointer ${
                     vis.wheel === w.id
                       ? 'border-amber-400 bg-orange-500/25 text-amber-200'
                       : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/15'
                   }`}
                 >
-                  {w.label}
+                  <span className="font-display text-sm font-extrabold italic leading-none text-white">{w.label}</span>
+                  <span className="mt-0.5 text-[9px] text-slate-300">{w.desc}</span>
                 </button>
               ))}
             </div>

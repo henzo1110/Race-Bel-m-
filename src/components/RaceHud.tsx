@@ -1,6 +1,12 @@
-import { ChevronUp, ChevronDown, Flame, ChevronsUp, Volume2, VolumeX, Home, Maximize2, Minimize2 } from 'lucide-react';
+import { Camera, ChevronUp, ChevronDown, Flame, ChevronsUp, Volume2, VolumeX, Home, Maximize2, Minimize2 } from 'lucide-react';
 import { formatMoney, formatTime } from '../game/catalog';
-import { RaceHudSnapshot } from '../game/types';
+import { CameraMode, RaceHudSnapshot } from '../game/types';
+
+const CAMERA_LABELS: Record<CameraMode, string> = {
+  chase: '3/4',
+  side: 'Lateral',
+  hood: 'Capô',
+};
 
 interface RaceHudProps {
   hud: RaceHudSnapshot;
@@ -8,6 +14,8 @@ interface RaceHudProps {
   hasNitro: boolean;
   muted: boolean;
   isFullscreen: boolean;
+  cameraMode: CameraMode;
+  onCycleCamera: () => void;
   onToggleFullscreen: () => void;
   onToggleMute: () => void;
   onExit: () => void;
@@ -24,6 +32,8 @@ export function RaceHud({
   hasNitro,
   muted,
   isFullscreen,
+  cameraMode,
+  onCycleCamera,
   onToggleFullscreen,
   onToggleMute,
   onExit,
@@ -102,6 +112,14 @@ export function RaceHud({
           <span className="hud-text-shadow hidden font-display text-xl font-extrabold italic text-amber-300 sm:inline tabular-nums">
             {formatMoney(money)}
           </span>
+          <button
+            onClick={onCycleCamera}
+            title="Trocar câmera (C)"
+            className="hud-panel flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-amber-300 transition-colors hover:bg-slate-900/80 whitespace-nowrap cursor-pointer"
+          >
+            <Camera className="h-4 w-4" />
+            <span>{CAMERA_LABELS[cameraMode]}</span>
+          </button>
           <button
             onClick={onToggleFullscreen}
             title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia horizontal'}
@@ -198,7 +216,7 @@ export function RaceHud({
           )}
 
           <div className="hud-panel hidden rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-white/85 sm:block">
-            Espaço/W: Largar · Espaço/E/↑: Subir · Q/↓: Reduzir{hasNitro ? ' · N: Nitro' : ''}
+            Espaço/W: Largar · Espaço/E/↑: Subir · Q/↓: Reduzir · C: Câmera{hasNitro ? ' · N: Nitro' : ''}
           </div>
         </div>
 

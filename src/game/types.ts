@@ -4,7 +4,7 @@ export type EngineType = 'boxer4' | 'fire4' | 'ap4' | 'inline6' | 'v8';
 
 export type PaintFinish = 'gloss' | 'metallic' | 'matte';
 
-export type WheelStyle = 'steel' | 'orbital' | 'weld' | 'bbs' | 'spoke';
+export type WheelStyle = 'stock' | 'te37' | 'bbs_lm' | 'work_meister' | 'enkei_rpf1' | 'rotiform';
 
 export type LiveryStyle = 'none' | 'double' | 'side' | 'hood';
 
@@ -118,6 +118,21 @@ export type RaceDistance = 201 | 402;
 export type ScreenMode = 'menu' | 'garage' | 'racing' | 'results';
 
 export type CameraMode = 'chase' | 'side' | 'hood';
+
+export type GarageCategory =
+  | 'cars'
+  | 'paint'
+  | 'wheels'
+  | 'hood'
+  | 'frontBumper'
+  | 'rearBumper'
+  | 'skirts'
+  | 'spoiler'
+  | 'exhaust'
+  | 'livery'
+  | 'neon'
+  | 'details'
+  | 'tuning';
 
 export type RacePhase =
   | 'idle'

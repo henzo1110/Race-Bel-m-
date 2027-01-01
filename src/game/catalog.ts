@@ -46,7 +46,7 @@ export const CAR_SPECS: Record<CarId, CarSpec> = {
     wheelRadius: 0.31,
     defaultColor: '#c7be9b',
     defaultStripeColor: '#e2e8f0',
-    defaultWheel: 'steel',
+    defaultWheel: 'stock',
     defaultLivery: 'none',
     defaultSpoiler: 'none',
     defaultExhaust: 'single',
@@ -80,7 +80,7 @@ export const CAR_SPECS: Record<CarId, CarSpec> = {
     wheelRadius: 0.29,
     defaultColor: '#1e2c63',
     defaultStripeColor: '#cbd5e1',
-    defaultWheel: 'spoke',
+    defaultWheel: 'stock',
     defaultLivery: 'side',
     defaultSpoiler: 'none',
     defaultExhaust: 'single',
@@ -114,7 +114,7 @@ export const CAR_SPECS: Record<CarId, CarSpec> = {
     wheelRadius: 0.3,
     defaultColor: '#1d3c68',
     defaultStripeColor: '#b8c2ce',
-    defaultWheel: 'orbital',
+    defaultWheel: 'stock',
     defaultLivery: 'side',
     defaultSpoiler: 'lip',
     defaultExhaust: 'single',
@@ -148,7 +148,7 @@ export const CAR_SPECS: Record<CarId, CarSpec> = {
     wheelRadius: 0.33,
     defaultColor: '#f97316',
     defaultStripeColor: '#111827',
-    defaultWheel: 'spoke',
+    defaultWheel: 'stock',
     defaultLivery: 'side',
     defaultSpoiler: 'none',
     defaultExhaust: 'dual',
@@ -182,7 +182,7 @@ export const CAR_SPECS: Record<CarId, CarSpec> = {
     wheelRadius: 0.34,
     defaultColor: '#315241',
     defaultStripeColor: '#edece6',
-    defaultWheel: 'steel',
+    defaultWheel: 'stock',
     defaultLivery: 'none',
     defaultSpoiler: 'none',
     defaultExhaust: 'dual',
@@ -216,20 +216,23 @@ export const STRIPE_COLORS = [
   { label: 'Vermelho', value: '#dc2626' },
 ];
 
-export const WHEEL_OPTIONS: { id: WheelStyle; label: string }[] = [
-  { id: 'steel', label: 'Calota' },
-  { id: 'orbital', label: 'Orbital' },
-  { id: 'weld', label: 'Weld Drag' },
-  { id: 'bbs', label: 'BBS Raiada' },
-  { id: 'spoke', label: 'SS / 5 Raios' },
+export const WHEEL_OPTIONS: { id: WheelStyle; label: string; desc: string }[] = [
+  { id: 'stock', label: 'Original', desc: 'De fábrica' },
+  { id: 'te37', label: 'GT-7 Sports', desc: '5 raios · Aro verm.' },
+  { id: 'bbs_lm', label: 'R.S. Diamond', desc: 'Preta diamantada' },
+  { id: 'work_meister', label: 'KR Center-Lock', desc: 'Porca central · 10R' },
+  { id: 'enkei_rpf1', label: 'Split-V Sport', desc: 'Raio V diamantado' },
+  { id: 'rotiform', label: 'VOXR 15 Raios', desc: 'Multirraio grafite' },
 ];
 
 export const WHEEL_COLORS = [
-  { label: 'Prata', value: '#cbd5e1' },
+  { label: 'Prata', value: '#d1d5db' },
+  { label: 'Branco', value: '#f8fafc' },
   { label: 'Dourado', value: '#d9a441' },
-  { label: 'Preto', value: '#1f2937' },
-  { label: 'Grafite', value: '#4b5563' },
   { label: 'Bronze', value: '#92400e' },
+  { label: 'Grafite', value: '#475569' },
+  { label: 'Preto', value: '#18181b' },
+  { label: 'Vermelho', value: '#dc2626' },
 ];
 
 export const FINISH_OPTIONS: { id: PaintFinish; label: string }[] = [
@@ -367,7 +370,7 @@ export function createDefaultVisual(carId: CarId): VisualCustomization {
     finish: carId === 'chrysler' || carId === 'gol' ? 'metallic' : 'gloss',
     stripeColor: s.defaultStripeColor,
     wheel: s.defaultWheel,
-    wheelColor: s.defaultWheel === 'bbs' ? '#d9a441' : '#cbd5e1',
+    wheelColor: '#d1d5db',
     livery: s.defaultLivery,
     spoiler: s.defaultSpoiler,
     exhaust: s.defaultExhaust,
