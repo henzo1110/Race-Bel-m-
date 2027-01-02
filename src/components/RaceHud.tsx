@@ -19,8 +19,8 @@ import { ChallengeInvite, RemotePlayerSnapshot, RoomKind } from '../game/multipl
 import { CameraMode, DriftHudSnapshot } from '../game/types';
 
 const CAMERA_LABELS: Record<CameraMode, string> = {
-  chase: '3/4',
-  side: 'Lateral',
+  chase_near: '3ª Perto',
+  chase_far: '3ª Longe',
   hood: 'Capô',
 };
 

@@ -122,7 +122,7 @@ export type PlayCategory = 'open_world' | 'drift_race';
 
 export type DriftOpponentType = 'bot' | 'online';
 
-export type CameraMode = 'chase' | 'side' | 'hood';
+export type CameraMode = 'chase_near' | 'chase_far' | 'hood';
 
 export type GarageCategory =
   | 'cars'

@@ -1,5 +1,8 @@
 import { EngineType } from './types';
 
+const MENU_MUSIC_SRC = '/assets/aistudio/BlackTrendMusic_-_Shadow_Tokyo_c02707c4.mp3';
+const MENU_MUSIC_VOLUME = 0.34;
+
 /**
  * Procedural Web Audio synthesizer for authentic Brazilian classic engine notes,
  * turbo blow-off valves, tire screech, Christmas tree beeps, gear shifts, and nitro.
@@ -18,6 +21,9 @@ export class SoundEngine {
   private muted = false;
   private running = false;
   private currentEngine: EngineType = 'boxer4';
+  private musicAudio: HTMLAudioElement | null = null;
+  private musicAllowed = false;
+  private tabHidden = typeof document !== 'undefined' ? document.hidden : false;
 
   public isMuted(): boolean {
     return this.muted;
@@ -27,6 +33,65 @@ export class SoundEngine {
     this.muted = muted;
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(muted ? 0 : 0.42, this.ctx.currentTime, 0.04);
+    }
+    if (this.musicAudio) {
+      this.musicAudio.muted = muted;
+    }
+    this.syncMusicPlayback();
+  }
+
+  private ensureMusicAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+    if (!this.musicAudio) {
+      const audio = new Audio(MENU_MUSIC_SRC);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = MENU_MUSIC_VOLUME;
+      audio.muted = this.muted;
+      this.musicAudio = audio;
+    }
+    return this.musicAudio;
+  }
+
+  public setMusicAllowed(allowed: boolean, resetOnStop = true): void {
+    this.musicAllowed = allowed;
+    if (!allowed) {
+      if (this.musicAudio) {
+        this.musicAudio.pause();
+        if (resetOnStop) {
+          try {
+            this.musicAudio.currentTime = 0;
+          } catch {
+            // Ignore seek before metadata ready
+          }
+        }
+      }
+      return;
+    }
+    this.syncMusicPlayback();
+  }
+
+  public setTabHidden(hidden: boolean): void {
+    this.tabHidden = hidden;
+    this.syncMusicPlayback();
+  }
+
+  public syncMusicPlayback(): void {
+    if (!this.musicAllowed || this.muted || this.tabHidden) {
+      this.musicAudio?.pause();
+      return;
+    }
+    const audio = this.ensureMusicAudio();
+    if (!audio) return;
+    audio.muted = false;
+    audio.volume = MENU_MUSIC_VOLUME;
+    if (audio.paused) {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Autoplay blocked until first user gesture; unlock() will retry
+        });
+      }
     }
   }
 
@@ -53,6 +118,7 @@ export class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    this.syncMusicPlayback();
   }
 
   private initContinuousEngine(): void {
@@ -445,6 +511,13 @@ export class SoundEngine {
   }
 
   public dispose(): void {
+    if (this.musicAudio) {
+      this.musicAudio.pause();
+      this.musicAudio.removeAttribute('src');
+      this.musicAudio.load();
+      this.musicAudio = null;
+    }
+    this.musicAllowed = false;
     try {
       this.osc1?.stop();
       this.osc2?.stop();

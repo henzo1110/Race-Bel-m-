@@ -237,7 +237,7 @@ export class DriftGameEngine {
 
   // Mode & Camera
   private screenMode: ScreenMode = 'menu';
-  private cameraMode: CameraMode = 'chase';
+  private cameraMode: CameraMode = 'chase_near';
   private garageOrbitYaw = 0.62;
   private garageOrbitPitch = 0.24;
   private garageZoom = 6.2;
@@ -998,6 +998,7 @@ export class DriftGameEngine {
 
   public setScreenMode(mode: ScreenMode): void {
     this.screenMode = mode;
+    this.sound.setMusicAllowed(mode === 'menu' || mode === 'garage', true);
     const isGarage = mode === 'garage';
     const isOpen = mode === 'open_world';
     this.garageWorld.group.visible = isGarage;
@@ -1032,10 +1033,10 @@ export class DriftGameEngine {
   }
 
   public enterOpenWorld(): void {
-    this.sound.unlock();
     this.isOnlineBattle = false;
     this.onlineOpponentTarget = null;
     this.setScreenMode('open_world');
+    this.sound.unlock();
     this.clearSkidMarks();
     this.resetInputs();
 
@@ -1066,13 +1067,13 @@ export class DriftGameEngine {
   }
 
   public startBattle(): void {
-    this.sound.unlock();
     this.isOnlineBattle = false;
     this.onlineOpponentTarget = null;
     this.onlineOpponentId = null;
     this.onlineOpponentName = this.rivalPreset.name;
     this.clearRivalNameplate();
     this.setScreenMode('racing');
+    this.sound.unlock();
     this.clearSkidMarks();
     this.resetInputs();
 
@@ -1103,12 +1104,12 @@ export class DriftGameEngine {
   }
 
   public startOnlineBattle(slot: 0 | 1, laps: DriftLaps, opponent: RemotePlayerSnapshot): void {
-    this.sound.unlock();
     this.laps = laps;
     this.isOnlineBattle = true;
     this.onlineOpponentTarget = null;
     this.setOnlineOpponent(opponent);
     this.setScreenMode('racing');
+    this.sound.unlock();
     this.clearSkidMarks();
     this.resetInputs();
 
@@ -2225,32 +2226,36 @@ export class DriftGameEngine {
     const camDir = normalizeAngle(velDir + angleDiff * 0.34);
     const backX = Math.sin(camDir);
     const backZ = Math.cos(camDir);
-    const sideX = -backZ;
-    const sideZ = backX;
 
-    if (this.cameraMode === 'chase') {
-      _camPos.set(p.x - backX * 8.6, 3.65, p.z - backZ * 8.6);
-      _camLook.set(p.x + backX * 4.2, 1.05, p.z + backZ * 4.2);
-    } else if (this.cameraMode === 'side') {
-      _camPos.set(p.x + sideX * 9.2 - backX * 2.5, 3.1, p.z + sideZ * 9.2 - backZ * 2.5);
-      _camLook.set(p.x, 0.95, p.z);
-    } else {
+    let targetFov = 58 + Math.min(10, speed * 0.25) + (p.nitroActive ? 5 : 0);
+
+    if (this.cameraMode === 'hood') {
       const fX = Math.sin(p.heading);
       const fZ = Math.cos(p.heading);
-      _camPos.set(p.x + fX * 0.45, 1.25, p.z + fZ * 0.45);
-      _camLook.set(p.x + fX * 14, 1.05, p.z + fZ * 14);
+      _camPos.set(p.x + fX * 0.9, 1.24, p.z + fZ * 0.9);
+      _camLook.set(p.x + fX * 18, 1.02, p.z + fZ * 18);
+      this.camSmoothedPos.copy(_camPos);
+      this.camSmoothedLook.copy(_camLook);
+      targetFov = 64 + Math.min(9, speed * 0.22) + (p.nitroActive ? 6 : 0);
+    } else if (this.cameraMode === 'chase_far') {
+      _camPos.set(p.x - backX * 10.8, 4.45, p.z - backZ * 10.8);
+      _camLook.set(p.x + backX * 5.2, 1.0, p.z + backZ * 5.2);
+      this.camSmoothedPos.lerp(_camPos, 1 - Math.exp(-11 * dt));
+      this.camSmoothedLook.lerp(_camLook, 1 - Math.exp(-14 * dt));
+      targetFov = 62 + Math.min(11, speed * 0.26) + (p.nitroActive ? 5 : 0);
+    } else {
+      // chase_near
+      _camPos.set(p.x - backX * 6.4, 2.7, p.z - backZ * 6.4);
+      _camLook.set(p.x + backX * 4.5, 1.05, p.z + backZ * 4.5);
+      this.camSmoothedPos.lerp(_camPos, 1 - Math.exp(-13 * dt));
+      this.camSmoothedLook.lerp(_camLook, 1 - Math.exp(-16 * dt));
     }
-
-    const posLambda = this.cameraMode === 'hood' ? 28 : 8.5;
-    this.camSmoothedPos.lerp(_camPos, 1 - Math.exp(-posLambda * dt));
-    this.camSmoothedLook.lerp(_camLook, 1 - Math.exp(-12 * dt));
 
     const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
     const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
     this.camera.position.set(this.camSmoothedPos.x + shakeX, this.camSmoothedPos.y + shakeY, this.camSmoothedPos.z);
     this.camera.lookAt(this.camSmoothedLook);
 
-    const targetFov = 58 + Math.min(11, speed * 0.28) + (p.nitroActive ? 6 : 0);
     this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 5, dt);
     this.camera.updateProjectionMatrix();
   }

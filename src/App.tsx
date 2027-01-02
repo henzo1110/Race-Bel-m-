@@ -143,7 +143,7 @@ export function App() {
   const [roomCodeInput, setRoomCodeInput] = useState<string>('');
   const [garageTab, setGarageTab] = useState<GarageCategory>('cars');
   const [browsedCarId, setBrowsedCarId] = useState<CarId>(() => saveRef.current.selectedCarId);
-  const [cameraMode, setCameraMode] = useState<CameraMode>('chase');
+  const [cameraMode, setCameraMode] = useState<CameraMode>('chase_near');
   const [hud, setHud] = useState<DriftHudSnapshot>(INITIAL_HUD);
   const [minimapPath, setMinimapPath] = useState<string>('');
   const [lastResult, setLastResult] = useState<DriftResult | null>(null);
@@ -524,6 +524,31 @@ export function App() {
     };
   }, [clearInputs, finalizeAndSaveResult, showChallengeNotice, showToast]);
 
+  // Keep menu/garage background music strictly synced with current screen
+  useEffect(() => {
+    const eligible = screen === 'menu' || screen === 'garage';
+    engineRef.current?.sound.setMusicAllowed(eligible, true);
+  }, [screen]);
+
+  // Pause menu/garage music when browser tab is hidden and unlock audio on first gesture
+  useEffect(() => {
+    const handleVisibility = () => {
+      engineRef.current?.sound.setTabHidden(document.hidden);
+    };
+    const handleGestureUnlock = () => {
+      engineRef.current?.sound.unlock();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pointerdown', handleGestureUnlock, { passive: true });
+    window.addEventListener('keydown', handleGestureUnlock, { passive: true });
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pointerdown', handleGestureUnlock);
+      window.removeEventListener('keydown', handleGestureUnlock);
+    };
+  }, []);
+
   // 20 Hz motion transmitter while in Open World or Online 1v1 Battle
   useEffect(() => {
     const isOnlineSession =
@@ -585,7 +610,7 @@ export function App() {
   const cycleCamera = useCallback(() => {
     engineRef.current?.sound.playClick();
     setCameraMode((prev) => {
-      const order: CameraMode[] = ['chase', 'side', 'hood'];
+      const order: CameraMode[] = ['chase_near', 'chase_far', 'hood'];
       const next = order[(order.indexOf(prev) + 1) % order.length];
       engineRef.current?.setCameraMode(next);
       return next;
