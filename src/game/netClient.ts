@@ -1,19 +1,19 @@
+import { MqttMultiplayerTransport } from './mqttTransport';
 import {
   ClientWsMessage,
   PlayerProfilePayload,
   ServerWsMessage,
 } from './multiplayerTypes';
-import { PeerMultiplayerTransport } from './peerTransport';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
-type TransportMode = 'ws' | 'peer' | null;
+type TransportMode = 'ws' | 'mqtt' | null;
 
 export class MultiplayerClient {
   private ws: WebSocket | null = null;
-  private peerTransport: PeerMultiplayerTransport | null = null;
+  private mqttTransport: MqttMultiplayerTransport | null = null;
   private transportMode: TransportMode = null;
-  private probingPromise: Promise<'ws' | 'peer'> | null = null;
+  private probingPromise: Promise<'ws' | 'mqtt'> | null = null;
   private wsOpenedOnce = false;
 
   private status: ConnectionStatus = 'disconnected';
@@ -47,7 +47,7 @@ export class MultiplayerClient {
     return raw.trim();
   }
 
-  private async resolveTransport(): Promise<'ws' | 'peer'> {
+  private async resolveTransport(): Promise<'ws' | 'mqtt'> {
     if (this.transportMode) return this.transportMode;
     if (this.getCustomWsUrl()) {
       this.transportMode = 'ws';
@@ -75,8 +75,8 @@ export class MultiplayerClient {
       } catch {
         window.clearTimeout(timer);
       }
-      this.transportMode = 'peer';
-      return 'peer';
+      this.transportMode = 'mqtt';
+      return 'mqtt';
     })();
 
     return this.probingPromise;
@@ -92,8 +92,8 @@ export class MultiplayerClient {
     void this.resolveTransport().then((mode) => {
       if (this.disposed) return;
 
-      if (mode === 'peer') {
-        this.connectPeer(profile, initialAction);
+      if (mode === 'mqtt') {
+        this.connectMqtt(profile, initialAction);
         return;
       }
 
@@ -114,9 +114,9 @@ export class MultiplayerClient {
     });
   }
 
-  private connectPeer(profile: PlayerProfilePayload, initialAction?: ClientWsMessage): void {
-    if (!this.peerTransport) {
-      this.peerTransport = new PeerMultiplayerTransport(
+  private connectMqtt(profile: PlayerProfilePayload, initialAction?: ClientWsMessage): void {
+    if (!this.mqttTransport) {
+      this.mqttTransport = new MqttMultiplayerTransport(
         (msg) => {
           if (msg.type === 'welcome') {
             this.playerId = msg.playerId;
@@ -129,7 +129,7 @@ export class MultiplayerClient {
         },
       );
     }
-    this.peerTransport.connect(profile, initialAction);
+    this.mqttTransport.connect(profile, initialAction);
     this.pendingAction = null;
   }
 
@@ -188,12 +188,12 @@ export class MultiplayerClient {
         }
         if (this.disposed) return;
 
-        // If native /ws is unreachable on static hosting, fall back to serverless WebRTC P2P!
+        // If native /ws is unreachable on static hosting, fall back to serverless MQTT-over-WSS!
         if (!this.wsOpenedOnce && !customUrl && this.pendingProfile) {
-          this.transportMode = 'peer';
+          this.transportMode = 'mqtt';
           const prof = this.pendingProfile;
           const act = this.pendingAction ?? undefined;
-          this.connectPeer(prof, act);
+          this.connectMqtt(prof, act);
           return;
         }
 
@@ -218,8 +218,8 @@ export class MultiplayerClient {
       };
     } catch {
       if (!customUrl && this.pendingProfile) {
-        this.transportMode = 'peer';
-        this.connectPeer(this.pendingProfile, this.pendingAction ?? undefined);
+        this.transportMode = 'mqtt';
+        this.connectMqtt(this.pendingProfile, this.pendingAction ?? undefined);
       } else {
         this.setStatus('disconnected');
       }
@@ -246,8 +246,8 @@ export class MultiplayerClient {
   }
 
   public send(msg: ClientWsMessage): void {
-    if (this.transportMode === 'peer' && this.peerTransport) {
-      this.peerTransport.send(msg);
+    if (this.transportMode === 'mqtt' && this.mqttTransport) {
+      this.mqttTransport.send(msg);
       return;
     }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -267,8 +267,8 @@ export class MultiplayerClient {
       this.ws.close();
       this.ws = null;
     }
-    if (this.peerTransport) {
-      this.peerTransport.disconnect();
+    if (this.mqttTransport) {
+      this.mqttTransport.disconnect();
     }
     this.playerId = null;
     this.setStatus('disconnected');
@@ -277,9 +277,9 @@ export class MultiplayerClient {
   public dispose(): void {
     this.disposed = true;
     this.disconnect();
-    if (this.peerTransport) {
-      this.peerTransport.dispose();
-      this.peerTransport = null;
+    if (this.mqttTransport) {
+      this.mqttTransport.dispose();
+      this.mqttTransport = null;
     }
   }
 }
