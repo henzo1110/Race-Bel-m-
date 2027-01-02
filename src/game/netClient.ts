@@ -3,11 +3,19 @@ import {
   PlayerProfilePayload,
   ServerWsMessage,
 } from './multiplayerTypes';
+import { PeerMultiplayerTransport } from './peerTransport';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
+type TransportMode = 'ws' | 'peer' | null;
+
 export class MultiplayerClient {
   private ws: WebSocket | null = null;
+  private peerTransport: PeerMultiplayerTransport | null = null;
+  private transportMode: TransportMode = null;
+  private probingPromise: Promise<'ws' | 'peer'> | null = null;
+  private wsOpenedOnce = false;
+
   private status: ConnectionStatus = 'disconnected';
   private playerId: string | null = null;
   private reconnectTimer: number | null = null;
@@ -34,25 +42,95 @@ export class MultiplayerClient {
     return this.playerId;
   }
 
+  private getCustomWsUrl(): string {
+    const raw = (import.meta.env.VITE_WS_URL as string | undefined) || '';
+    return raw.trim();
+  }
+
+  private async resolveTransport(): Promise<'ws' | 'peer'> {
+    if (this.transportMode) return this.transportMode;
+    if (this.getCustomWsUrl()) {
+      this.transportMode = 'ws';
+      return 'ws';
+    }
+    if (this.probingPromise) return this.probingPromise;
+
+    this.probingPromise = (async () => {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 1600);
+      try {
+        const res = await fetch('/api/health', {
+          cache: 'no-store',
+          signal: ctrl.signal,
+        });
+        window.clearTimeout(timer);
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const body = (await res.json()) as { ok?: boolean };
+          if (body?.ok) {
+            this.transportMode = 'ws';
+            return 'ws';
+          }
+        }
+      } catch {
+        window.clearTimeout(timer);
+      }
+      this.transportMode = 'peer';
+      return 'peer';
+    })();
+
+    return this.probingPromise;
+  }
+
   public connect(profile: PlayerProfilePayload, initialAction?: ClientWsMessage): void {
     this.pendingProfile = profile;
     if (initialAction) {
       this.pendingAction = initialAction;
     }
+    this.setStatus('connecting');
 
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      if (initialAction) {
-        this.send(initialAction);
-        this.pendingAction = null;
+    void this.resolveTransport().then((mode) => {
+      if (this.disposed) return;
+
+      if (mode === 'peer') {
+        this.connectPeer(profile, initialAction);
+        return;
       }
-      return;
-    }
 
-    if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
-      return;
-    }
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.setStatus('connected');
+        if (initialAction) {
+          this.send(initialAction);
+          this.pendingAction = null;
+        }
+        return;
+      }
 
-    this.openSocket();
+      if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
+        return;
+      }
+
+      this.openSocket();
+    });
+  }
+
+  private connectPeer(profile: PlayerProfilePayload, initialAction?: ClientWsMessage): void {
+    if (!this.peerTransport) {
+      this.peerTransport = new PeerMultiplayerTransport(
+        (msg) => {
+          if (msg.type === 'welcome') {
+            this.playerId = msg.playerId;
+          }
+          this.onMessageCb(msg);
+        },
+        (st, pid) => {
+          this.playerId = pid;
+          this.setStatus(st);
+        },
+      );
+    }
+    this.peerTransport.connect(profile, initialAction);
+    this.pendingAction = null;
   }
 
   private openSocket(): void {
@@ -62,8 +140,10 @@ export class MultiplayerClient {
       this.reconnectTimer = null;
     }
 
+    const customUrl = this.getCustomWsUrl();
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws`;
+    const url = customUrl || `${proto}//${window.location.host}/ws`;
+    this.wsOpenedOnce = false;
     this.setStatus('connecting');
 
     try {
@@ -75,6 +155,7 @@ export class MultiplayerClient {
           ws.close();
           return;
         }
+        this.wsOpenedOnce = true;
         this.setStatus('connected');
         if (this.pendingProfile) {
           this.send({ type: 'hello', profile: this.pendingProfile });
@@ -105,21 +186,43 @@ export class MultiplayerClient {
         if (this.ws === ws) {
           this.ws = null;
         }
-        if (!this.disposed) {
-          this.setStatus('disconnected');
-          this.reconnectTimer = window.setTimeout(() => {
-            if (!this.disposed && this.pendingProfile) {
-              this.openSocket();
-            }
-          }, 2200);
+        if (this.disposed) return;
+
+        // If native /ws is unreachable on static hosting, fall back to serverless WebRTC P2P!
+        if (!this.wsOpenedOnce && !customUrl && this.pendingProfile) {
+          this.transportMode = 'peer';
+          const prof = this.pendingProfile;
+          const act = this.pendingAction ?? undefined;
+          this.connectPeer(prof, act);
+          return;
         }
+
+        this.setStatus('disconnected');
+        if (!this.wsOpenedOnce && customUrl) {
+          this.onMessageCb({
+            type: 'error',
+            message: 'Não foi possível conectar ao servidor online configurado.',
+          });
+          return;
+        }
+
+        this.reconnectTimer = window.setTimeout(() => {
+          if (!this.disposed && this.pendingProfile) {
+            this.openSocket();
+          }
+        }, 2200);
       };
 
       ws.onerror = () => {
         // Error triggers onclose automatically
       };
     } catch {
-      this.setStatus('disconnected');
+      if (!customUrl && this.pendingProfile) {
+        this.transportMode = 'peer';
+        this.connectPeer(this.pendingProfile, this.pendingAction ?? undefined);
+      } else {
+        this.setStatus('disconnected');
+      }
     }
   }
 
@@ -143,6 +246,10 @@ export class MultiplayerClient {
   }
 
   public send(msg: ClientWsMessage): void {
+    if (this.transportMode === 'peer' && this.peerTransport) {
+      this.peerTransport.send(msg);
+      return;
+    }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg));
     }
@@ -160,6 +267,9 @@ export class MultiplayerClient {
       this.ws.close();
       this.ws = null;
     }
+    if (this.peerTransport) {
+      this.peerTransport.disconnect();
+    }
     this.playerId = null;
     this.setStatus('disconnected');
   }
@@ -167,5 +277,9 @@ export class MultiplayerClient {
   public dispose(): void {
     this.disposed = true;
     this.disconnect();
+    if (this.peerTransport) {
+      this.peerTransport.dispose();
+      this.peerTransport = null;
+    }
   }
 }

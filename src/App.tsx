@@ -152,6 +152,7 @@ export function App() {
 
   // Multiplayer UI state
   const [netStatus, setNetStatus] = useState<ConnectionStatus>('disconnected');
+  const [isJoiningOpenWorld, setIsJoiningOpenWorld] = useState(false);
   const [isSearchingMatch, setIsSearchingMatch] = useState(false);
   const [roomInfo, setRoomInfo] = useState<{ code: string; kind: RoomKind } | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RemotePlayerSnapshot[]>([]);
@@ -323,6 +324,7 @@ export function App() {
 
           case 'open_world:init': {
             activeBattleRef.current = null;
+            setIsJoiningOpenWorld(false);
             setIsSearchingMatch(false);
             setRematchWaiting(false);
             setIncomingChallenge(null);
@@ -499,6 +501,7 @@ export function App() {
           }
 
           case 'error': {
+            setIsJoiningOpenWorld(false);
             setIsSearchingMatch(false);
             showToast(msg.message);
             break;
@@ -600,6 +603,7 @@ export function App() {
       engineRef.current?.sound.unlock();
       engineRef.current?.sound.playClick();
       setIsSearchingMatch(false);
+      setIsJoiningOpenWorld(true);
       netRef.current?.connect(buildProfilePayload(saveRef.current), {
         type: 'open_world:join',
         kind: k,
@@ -785,6 +789,7 @@ export function App() {
   const activeRival = RIVALS[save.selectedTier] ?? RIVALS[0];
 
   const leaveOnlineSession = useCallback(() => {
+    setIsJoiningOpenWorld(false);
     setIsSearchingMatch(false);
     setIncomingChallenge(null);
     setOutgoingChallengeTarget(null);
@@ -1305,10 +1310,22 @@ export function App() {
                 {playCategory === 'open_world' ? (
                   <button
                     onClick={() => joinOpenWorldRoom()}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-gradient-to-r from-sky-500 to-cyan-400 px-6 py-2.5 font-display text-xl font-black italic tracking-wider text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.45)] transition-all hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap sm:flex-none sm:py-3 sm:text-2xl"
+                    disabled={isJoiningOpenWorld}
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-gradient-to-r from-sky-500 to-cyan-400 px-6 py-2.5 font-display text-xl font-black italic tracking-wider text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.45)] transition-all whitespace-nowrap sm:flex-none sm:py-3 sm:text-2xl ${
+                      isJoiningOpenWorld ? 'opacity-80 cursor-wait' : 'hover:scale-[1.02] active:scale-95 cursor-pointer'
+                    }`}
                   >
-                    <Globe className="h-5 w-5" />
-                    Entrar na Cidade
+                    {isJoiningOpenWorld ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        Conectando...
+                      </>
+                    ) : (
+                      <>
+                        <Globe className="h-5 w-5" />
+                        Entrar na Cidade
+                      </>
+                    )}
                   </button>
                 ) : driftOpponent === 'bot' ? (
                   <button
